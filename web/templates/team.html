@@ -23,6 +23,12 @@
     </div>
   </div>
   {% set can_rename = user.is_admin or (is_me and owner_can_rename) %}
+  {% if user.is_admin %}
+  <form method="post" action="/admin/view-as" class="gx-actions" style="margin-left: auto">
+    <input type="hidden" name="tid" value="{{ league.id }}"><input type="hidden" name="owner" value="{{ team.owner }}">
+    <button class="gx-btn gx-btn--sm" type="submit">View as this owner</button>
+  </form>
+  {% endif %}
   {% if is_me or user.is_admin %}
   <div class="gx-actions">
     {% if can_rename %}<button type="button" class="gx-btn gx-btn--sm" onclick="const f=document.getElementById('rename');f.hidden=!f.hidden;if(!f.hidden)f.querySelector('input').focus()">{{ 'Name your team' if tnm == team.owner else 'Change team name' }}</button>{% endif %}

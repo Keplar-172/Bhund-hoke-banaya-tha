@@ -73,6 +73,26 @@ logger.info(f"Starting application in {ENVIRONMENT} mode")
 # MIDDLEWARE SETUP
 # ══════════════════════════════════════════════════════════════
 
+async def view_as_read_only(request: Request, call_next):
+    """While the admin views the site as an owner, nothing can be changed."""
+    view = request.session.get("view_as") if "session" in request.scope else None
+    if view:
+        path = request.url.path
+        if request.method not in ("GET", "HEAD") and path != "/admin/view-as/exit":
+            return HTMLResponse(
+                "<!doctype html><meta name=viewport content='width=device-width'>"
+                "<p style='font-family:system-ui;padding:24px'>You're viewing as an owner, so nothing can be "
+                "changed. <a href='javascript:history.back()'>Go back</a> or exit view-as from the yellow bar.</p>",
+                status_code=403)
+        if path.startswith("/account"):
+            return RedirectResponse(url="/?all=1", status_code=303)
+    return await call_next(request)
+
+
+# Added before SessionMiddleware so it runs inside it (request.session is ready).
+from starlette.middleware.base import BaseHTTPMiddleware
+app.add_middleware(BaseHTTPMiddleware, dispatch=view_as_read_only)
+
 # Session middleware for authentication (must be added before other middleware)
 app.add_middleware(
     SessionMiddleware,

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Activity · {{ t.name }} · Gully XI{% endblock %}
+
+{% macro yes(v) -%}{% if v %}<span class="gx-pill gx-pill--ok">Yes</span>{% else %}<span class="gx-muted">–</span>{% endif %}{%- endmacro %}
+
+{% block content %}
+<div class="gx-pagehead">
+  <div>
+    <h1 class="gx-h1">Owner activity</h1>
+    <p class="gx-lede">{{ t.name }}. What each owner has done, and a nudge for whoever needs one.</p>
+  </div>
+  {% if choices|length > 1 %}
+  <form class="gx-actions" method="get">
+    <label class="gx-field">Tournament
+      <select class="gx-input" name="tid" onchange="this.form.submit()">
+        {% for c in choices %}<option value="{{ c.id }}" {% if c.id == t.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+    </label>
+  </form>
+  {% endif %}
+</div>
+
+{% set tt = rep.totals %}
+<dl class="gx-stats" style="margin-bottom: var(--s4)">
+  <div><dt>Claimed</dt><dd>{{ tt.claimed }} <small>of {{ tt.owners }}</small></dd></div>
+  <div><dt>Visited in the last 7 days</dt><dd>{{ tt.active7 }}</dd></div>
+  <div><dt>Team named</dt><dd>{{ tt.named }}</dd></div>
+  <div><dt>Changed captains</dt><dd>{{ tt.captains }}</dd></div>
+  {% if tt.retention_open %}<div><dt>Retention saved</dt><dd>{{ tt.retention }} <small>of {{ tt.owners }}</small></dd></div>{% endif %}
+  <div><dt>Trades done</dt><dd>{{ tt.trades }}</dd></div>
+</dl>
+
+<section class="gx-card">
+  <h2 class="gx-h2">By owner</h2>
+  <p class="gx-muted" style="margin: 4px 0 8px; font-size: 14px"><strong>View as</strong> shows the site exactly as that owner sees it, read-only. Nothing can be changed until you exit.</p>
+  <div class="gx-scroll">
+  <table class="gx-table">
+    <thead><tr>
+      <th scope="col">Team</th><th scope="col">Last visit</th><th scope="col" class="gx-r">Days active (7)</th>
+      <th scope="col">Named</th><th scope="col">Captains</th>{% if tt.retention_open %}<th scope="col">Retention</th>{% endif %}
+      <th scope="col" class="gx-r">Offers sent / received</th><th scope="col" class="gx-r">Trades</th><th scope="col" class="gx-r">Posts / comments</th>
+      <th scope="col"><span class="gx-sr">Actions</span></th>
+    </tr></thead>
+    <tbody>
+    {% for r in rep.rows %}
+      <tr>
+        <th scope="row" style="font-weight: 600; color: var(--ink); font-size: 15px">{{ r.team }}<br>
+          <span class="gx-muted" style="font-weight: 400">{% if r.claimed %}{{ r.person }}{% else %}<span class="gx-pill">Not claimed</span>{% endif %}</span></th>
+        <td>{% if r.last_seen %}<time data-t="{{ r.last_seen.isoformat() }}">{{ r.last_seen.strftime('%d %b') }}</time>{% else %}<span class="gx-muted">–</span>{% endif %}</td>
+        <td class="gx-r">{{ r.visit_days7 }}</td>
+        <td>{{ yes(r.named) }}</td>
+        <td>{{ yes(r.captains) }}</td>
+        {% if tt.retention_open %}<td>{% if r.retention %}<span class="gx-pill gx-pill--ok">Saved</span>{% else %}<span class="gx-pill">Not yet</span>{% endif %}</td>{% endif %}
+        <td class="gx-r">{{ r.offers_sent }} / {{ r.offers_received }}{% if r.offers_waiting %}<br><span class="gx-muted" style="font-size: 12px">{{ r.offers_waiting }} waiting</span>{% endif %}</td>
+        <td class="gx-r">{{ r.trades }}</td>
+        <td class="gx-r">{{ r.posts }} / {{ r.comments }}</td>
+        <td style="white-space: nowrap">
+          <form method="post" action="/admin/view-as" style="display: inline">
+            <input type="hidden" name="tid" value="{{ t.id }}"><input type="hidden" name="owner" value="{{ r.owner }}">
+            <button class="gx-btn gx-btn--sm" type="submit">View as</button>
+          </form>
+          <a class="gx-btn gx-btn--sm" target="_blank" rel="noopener" href="https://wa.me/?text={{ r.nudge|urlencode }}" title="{{ r.nudge }}">Nudge</a>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="gx-muted" style="margin: 10px 0 0; font-size: 13px">"Changed captains" means the owner picked them on the site; everyone else still has their 2026 captains. Nudge opens WhatsApp with a message for that owner's next step, and you choose who to send it to.</p>
+</section>
+
+<section class="gx-card" style="margin-top: var(--s4)">
+  <h2 class="gx-h2">Recent activity</h2>
+  {% if rep.timeline %}
+  <ol style="list-style: none; margin: 8px 0 0; padding: 0">
+    {% for e in rep.timeline %}
+    <li style="display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line)">
+      <time data-t="{{ e.at.isoformat() }}" class="gx-muted" style="flex: none; width: 120px; font-size: 13px">{{ e.at.strftime('%d %b %H:%M') }}</time>
+      <span>{{ e.text }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}<p class="gx-muted">Nothing yet.</p>{% endif %}
+</section>
+
+<script>
+document.querySelectorAll('time[data-t]').forEach(el => {
+  el.textContent = new Date(el.dataset.t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+});
+</script>
+{% endblock %}

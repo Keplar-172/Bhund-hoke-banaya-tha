@@ -15,6 +15,8 @@ class User:
         self.is_admin = role == "admin" and user_id is None
         self.is_owner = role == "owner" and user_id is not None
         self.teams: dict = {}          # {tournament_id: owner_name} for owners
+        self.viewing_as = False        # admin previewing an owner's view (read-only)
+        self.view_label = ""
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -57,7 +59,27 @@ def get_current_user(request: Request) -> Optional[User]:
     role = request.session.get("role")
     if not username or role == "owner":
         return None
+    view = request.session.get("view_as")
+    if view and role == "admin":
+        return _viewing_as(view)
     return User(username=username, role=role)
+
+
+def _viewing_as(view: dict) -> User:
+    """An admin previewing an owner. Read-only: app.py blocks every change."""
+    import accounts
+    import team_names
+    uid = view.get("user_id")
+    profile = accounts.get_profile(uid, touch=False) if uid else None
+    if profile:
+        u = User(username=profile["name"], role="owner", user_id=uid)
+        u.teams = {t["tournament_id"]: t["owner_name"] for t in profile["teams"]}
+    else:   # team not claimed yet: show it as its owner would
+        u = User(username=view["owner"], role="owner", user_id=0)
+        u.teams = {view["tid"]: view["owner"]}
+    u.viewing_as = True
+    u.view_label = f"{team_names.display(view['tid'], view['owner'])} ({view['owner']})"
+    return u
 
 
 def login_owner(request: Request, user_id: int) -> None:

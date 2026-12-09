@@ -669,3 +669,7 @@ img, svg { max-width: 100%; }
 .gx-linkbtn { background: none; border: 0; padding: 6px 0; color: var(--ink-soft); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .gx-linkbtn:hover { color: var(--ink); }
 .gx-newdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #C2452D; margin-left: 4px; vertical-align: 4px; }
+
+/* Admin viewing the site as an owner */
+.gx-viewas { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 16px; background: #FFD84D; color: #1B2A2F; font-size: 14px; }
+.gx-viewas form { margin: 0; }

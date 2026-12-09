@@ -86,6 +86,9 @@ def use_relogin(token: str) -> int:
         if not inv or inv.revoked or inv.used_at or not inv.for_user_id:
             raise ClaimError("This link has expired. Ask the admin for a new one.")
         inv.used_at = utcnow()
+        from models import Activity
+        s.add(Activity(actor_key=f"user:{inv.for_user_id}", kind="relogin",
+                       detail=f"{inv.tournament_id}: {inv.owner_name}"))
         return inv.for_user_id
 
 
@@ -146,12 +149,28 @@ def _latest_consents(s, user_id: int) -> dict:
     return out
 
 
-def get_profile(user_id: int) -> dict | None:
+def _ist_day(d) -> str:
+    from datetime import timedelta, timezone as tz
+    if d is None:
+        return ""
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=tz.utc)
+    return d.astimezone(tz(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+
+
+def get_profile(user_id: int, touch: bool = True) -> dict | None:
+    """touch: record the visit (last seen, plus one 'visit' per day for the
+    admin Activity page). False when the admin is only viewing as this owner."""
+    from models import Activity
     with db.session() as s:
         u = s.get(User, user_id)
         if u is None:
             return None
-        u.last_seen_at = utcnow()
+        if touch:
+            now = utcnow()
+            if _ist_day(u.last_seen_at) != _ist_day(now):
+                s.add(Activity(actor_key=f"user:{u.id}", kind="visit"))
+            u.last_seen_at = now
         return {
             "id": u.id, "name": u.name, "email": u.email, "phone": u.phone,
             "created_at": u.created_at,

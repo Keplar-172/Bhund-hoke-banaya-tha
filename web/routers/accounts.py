@@ -244,3 +244,45 @@ async def people_csv(news_only: int = 0, user: User = Depends(_admin)):
     name = "gullyxi-news-optin.csv" if news_only else "gullyxi-users.csv"
     return Response(accounts.users_csv(news_only=bool(news_only)), media_type="text/csv",
                     headers={"Content-Disposition": f"attachment; filename={name}"})
+
+
+# ── Admin: view as an owner (read-only) and owner activity ───────────────────
+
+@router.post("/admin/view-as")
+async def view_as_start(request: Request, tid: str = Form(...), owner: str = Form(...),
+                        user: User = Depends(_admin)):
+    import activity
+    from storage import load_teams
+    t = tournaments.get(tid)
+    if t is None or owner not in load_teams(t).get("teams", {}):
+        raise HTTPException(status_code=404, detail="Unknown tournament or team")
+    claimed = {r["owner"]: r for r in accounts.team_status(t.id, [owner])}[owner]
+    request.session["view_as"] = {"tid": t.id, "owner": owner,
+                                  "user_id": claimed["user"]["id"] if claimed["user"] else None}
+    activity.log("admin", "view_as", f"{owner} ({t.name})")
+    return RedirectResponse(f"{t.dashboard_prefix}/team/{quote(owner)}", status_code=303)
+
+
+@router.post("/admin/view-as/exit")
+async def view_as_exit(request: Request):
+    """Works while viewing as an owner (the session is still the admin's)."""
+    view = request.session.pop("view_as", None)
+    if request.session.get("role") != "admin":
+        return RedirectResponse("/", status_code=303)
+    tid = (view or {}).get("tid", "")
+    return RedirectResponse(f"/admin/activity?tid={quote(tid)}" if tid else "/admin/activity", status_code=303)
+
+
+@router.get("/admin/activity", response_class=HTMLResponse)
+async def activity_page(request: Request, tid: str = "", user: User = Depends(_admin)):
+    import activity
+    t = tournaments.get(tid) if tid else None
+    if t is None:   # default: the live or next tournament that has teams
+        t = next((x for x in tournaments.all_tournaments() if _owners(x) and x.status != "completed"), None) \
+            or tournaments.default()
+    rep = activity.report(t)
+    for row in rep["rows"]:
+        row["nudge"] = activity.nudge(row, rep["totals"], rep["retention_deadline"], t.name)
+    return templates.TemplateResponse(request=request, name="admin_activity.html", context={
+        "user": user, "t": t, "rep": rep, "page": "activity",
+        "choices": [x for x in tournaments.all_tournaments() if _owners(x)]})

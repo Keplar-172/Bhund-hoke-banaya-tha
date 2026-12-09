@@ -167,3 +167,14 @@ class Comment(Base):
     body: Mapped[str] = mapped_column(String(600))
     deleted: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Activity(Base):
+    """Small event log for the admin Activity page: daily visits, log-in links,
+    admin view-as sessions. Everything else is read from existing tables."""
+    __tablename__ = "activity"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    actor_key: Mapped[str] = mapped_column(String(40))       # "user:<id>" or "admin"
+    kind: Mapped[str] = mapped_column(String(24))            # visit | relogin | view_as
+    detail: Mapped[str | None] = mapped_column(String(200), nullable=True)

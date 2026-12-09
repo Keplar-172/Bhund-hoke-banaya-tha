@@ -9,6 +9,7 @@
     <p class="gx-lede">Send each owner their join link. They claim their team once, then stay logged in on their phone.</p>
   </div>
   <div class="gx-actions">
+    <a class="gx-btn gx-btn--sm" href="/admin/activity">Owner activity</a>
     <a class="gx-btn gx-btn--sm" href="/admin/people/emails.csv">All users (CSV)</a>
     <a class="gx-btn gx-btn--sm" href="/admin/people/emails.csv?news_only=1">News opt-ins (CSV)</a>
   </div>
@@ -43,6 +44,7 @@
             {% else %}<span class="gx-muted">Not invited</span>{% endif %}
           </td>
           <td style="text-align: right; white-space: nowrap">
+            <form method="post" action="/admin/view-as" style="display: inline"><input type="hidden" name="tid" value="{{ g.t.id }}"><input type="hidden" name="owner" value="{{ r.owner }}"><button class="gx-btn gx-btn--sm" type="submit">View as</button></form>
             {% if r.user %}
               <button type="button" class="gx-btn gx-btn--sm" data-invite data-tid="{{ g.t.id }}" data-owner="{{ r.owner }}">Log-in link</button>
               <button type="button" class="gx-btn gx-btn--sm" data-release data-tid="{{ g.t.id }}" data-owner="{{ r.owner }}">Release</button>

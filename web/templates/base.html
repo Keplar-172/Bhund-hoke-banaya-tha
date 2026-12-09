@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
     {% block legacy_css %}{% endblock %}
     {# Bump ?v= whenever gully.css changes so browsers fetch the new file #}
-    <link rel="stylesheet" href="/static/gully.css?v=2026-12-09a">
+    <link rel="stylesheet" href="/static/gully.css?v=2026-12-09b">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
     <script src="/static/theme-toggle.js"></script>
@@ -21,6 +21,12 @@
     </script>
 </head>
 <body>
+    {% if user and user.viewing_as is defined and user.viewing_as %}
+    <div class="gx-viewas" role="status">
+        <span>Viewing as <strong>{{ user.view_label }}</strong>. Read-only: nothing you tap changes anything.</span>
+        <form method="post" action="/admin/view-as/exit"><button type="submit" class="gx-btn gx-btn--sm gx-btn--ink">Exit</button></form>
+    </div>
+    {% endif %}
     {% macro short_name(t) %}{{ t.competition|upper }} {{ t.season }}{% endmacro %}
     <header class="gx-header">
         <div class="gx-header__inner">
@@ -55,6 +61,7 @@
                         <a href="/?all=1">All leagues</a>
                         {% if user.is_admin and league %}<a href="{{ league.dashboard_prefix }}/admin">Scoring admin</a>{% endif %}
                         {% if user.is_admin %}<a href="/admin/people">People and join links</a>{% endif %}
+                        {% if user.is_admin %}<a href="/admin/activity">Owner activity</a>{% endif %}
                         {% if user.is_owner %}<a href="/people/{{ user.id }}">My profile</a><a href="/account">My account</a>{% endif %}
                         <a href="/auth/logout">Log out <small>{{ user.username }}</small></a>
                     </div>
