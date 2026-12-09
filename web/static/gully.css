@@ -673,3 +673,9 @@ img, svg { max-width: 100%; }
 /* Admin viewing the site as an owner */
 .gx-viewas { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 16px; background: #FFD84D; color: #1B2A2F; font-size: 14px; }
 .gx-viewas form { margin: 0; }
+
+/* Market: clearer purses and prices */
+.gx-purse { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--ball); color: var(--on-ball); font-size: 13px; font-weight: 700; }
+.gx-pick .gx-check { align-items: center; }
+.gx-pick__name { flex: 1; min-width: 0; }
+.gx-pick__price { flex: none; margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }

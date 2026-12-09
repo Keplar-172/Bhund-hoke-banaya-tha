@@ -236,8 +236,11 @@ async def market_page(request: Request, user: User = Depends(require_auth),
     mine = _my_team(user, league)
     squads_view = {
         o: {"players": sorted(tm.get("players", []), key=lambda p: -(p.get("price") or 0)),
-            "purse": trades.purse(tm), "captain": tm.get("captain"), "vc": tm.get("vice_captain")}
+            "purse": trades.purse(tm), "captain": tm.get("captain"), "vc": tm.get("vice_captain"),
+            "overseas": sum(1 for p in tm.get("players", []) if p.get("country") == "Overseas"),
+            "book": sum(p.get("price", 0) or 0 for p in tm.get("players", []))}
         for o, tm in teams.items()}
+    price_of = {p["name"]: p.get("price", 0) for tm in teams.values() for p in tm.get("players", [])}
     all_offers = trades.offers(league)
     prefill = None
     if counter:
@@ -257,6 +260,7 @@ async def market_page(request: Request, user: User = Depends(require_auth),
         "open_all": [o for o in all_offers if o["status"] == "open"] if user.is_admin else [],
         "lock": trades.match_lock(league), "prefill": prefill, "msg": msg[:300], "err": err[:300],
         "ist_input": market.utc_to_ist_input,
+        "price_of": price_of,
         "squad_rule_labels": squad_rules.LABELS,
         "squad_rules_now": squad_rules.rules_for(league),
         "compliance": squad_rules.report(league) if user.is_admin else [],
