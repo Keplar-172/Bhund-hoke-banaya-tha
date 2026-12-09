@@ -27,6 +27,25 @@ Decisions: trades go through instantly, and the admin can reverse within 24 hour
 - **I3. Trading window:** ✅ built. Offers, counter-offers, accept, decline and withdraw; purse checks; auto-cancel of clashing offers; inbox badge and banner; WhatsApp nudge; trade log; admin reverse; captain/vice-captain fallback; no trades during matches; purse top-up.
 - Next: create the IPL 2027 tournament (2026 squads carried over), let owners pick their own C/VC, retention/free pool once decided, then the live auction (F).
 
+## J. IPL 2027 season (rules from the documents sent to owners on 9 Dec: IPL-2027-Season-Plan-Detailed.pdf, IPL_2026_Fantasy_Auction_Roster_Updated.pdf)
+Participants (10): Mandy, Sanket, Aishwarya (was "Shyam"), Priyanka, Aniket, Varun, Swapnil, Dipte (was "Anuj"), Tare (was "Sachit"), Yash. Harshul dropped. Entry fee 4.5k; prizes 20k / 12k / 7.5k / last 0.5k.
+Dates: prep until 5 Dec; trading window 1 from 6 Dec to 16 Jan 23:59:59 IST; retention deadline 17 Jan 23:59:59 (not submitting releases the whole squad); mini auction in Feb; trading window 2 until about a week before the IPL; captains lock a week before the first match.
+Money: purse = cash = 100 cr minus book value (10 cr top-up included); it changes only with trade cash, releases (+book value), auction buys and top-ups. A player's book value travels with him in trades; an auction price resets it.
+Trades: at least 1 player each time (no cash-only trades), no limit on the number of trades, 24h fair-play reversal (if the admin is a party, three neutral owners decide), max squad 20 at all times, overseas ≤ 6 only at the final lock (decided 9 Dec). Players acquired in a trade stay with the new team for the season (no re-trade, no release). Replacement pairs can't be traded until retention.
+Replacement pairs: Aishwarya Carse/Madushanka; Priyanka Curran/Shanaka; Aniket Ellis/Overton; Dipte Harshit Rana/Muzarabani. Options: both (book value paid again), original, replacement, or release (refund once).
+Squad at the final lock: 16–20 players, overseas ≤ 6, at least 1 WK. Missing the minimum: the 3 cheapest players are re-auctioned. A maximum breached by an admin error: the lowest-book-value players are released.
+Scoring: preset "ipl2027" (milestones 25/50/75/100/125/150 = +10/15/20/25/30/50; strike rate from 6 balls with a >250 tier; +3 per over started; dot +1; economy table ≤5 +20 … >11 −5). Manual: hat-trick +25, Mankad +20, orange/purple cap +100.
+Injuries: before the season, pick an unsold player or the official replacement (first come, first served; the injured player's book value is refunded). After the start, official replacements only, at the same book value with no purse change.
+
+- J1 Data migration (migrations.py): renames, Harshul, Mandy Saini→Saurabh Dubey, pairs, cash purses. ✅ Built 9 Dec; it runs on deploy.
+- J2 Trade rules: cash purse, locks, max 20, auto-close at a set time, offers expire when a window closes. ✅ Built 9 Dec.
+- J3 Squad-requirements checker (team page, trade preview, admin squad check). ✅ Built 9 Dec.
+- J4 Retention and release (deadline, default full release, forced retains, pair options, apply → pool). ✅ Built 9 Dec.
+- J5 Feed: posts, reactions, comments; automatic posts for matches, trades, retention, team names and windows. ✅ Built 9 Dec.
+- J6 Mini auction engine (pool from retention plus imported signings; bids, timer, max bid). Next.
+- J7 Injury-replacement admin tool; orange/purple cap and manual bonus adjustments. Later.
+- J8 To confirm: Saurabh Dubey's IPL team and Cricbuzz ID; Cricbuzz IDs for Carse, Curran, Ellis and Harshit Rana.
+
 ## E. Data fetching on the free tier (A1)
 
 **Diagnosis:** the cost comes from the number of calls. Each run makes list calls for both leagues, 5 runs a day, so about 300 calls a month before any scorecard. Each new match adds 2 more (`hscard` and `comm` for Man of the Match).

@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% import "_gully.html" as gx %}
+
+{% block title %}Retention · {{ league.name }} · Gully XI{% endblock %}
+
+{% block content %}
+<div class="gx-pagehead">
+  <div>
+    <h1 class="gx-h1">Retention and release</h1>
+    <p class="gx-lede">{{ league.name }}{% if r.deadline %} · deadline <time data-t="{{ r.deadline }}" data-full>{{ r.deadline }}</time> IST{% endif %}</p>
+  </div>
+</div>
+
+{% if err %}<div class="gx-alert gx-alert--error" role="alert">{{ err }}</div>{% endif %}
+{% if msg %}<div class="gx-alert gx-alert--ok" role="status">{{ msg }}</div>{% endif %}
+
+{% if user.is_admin %}
+<details class="gx-card" {% if r.stage != 'applied' %}open{% endif %} style="margin-bottom: var(--s4)">
+  <summary style="font-weight: 600; cursor: pointer">Admin: retention ({{ {'off': 'hidden', 'open': 'open', 'applied': 'applied'}[r.stage] }})</summary>
+  {% if r.stage != 'applied' %}
+  <form method="post" action="{{ league.dashboard_prefix }}/retention/settings" class="gx-actions" style="margin-top: 12px; align-items: flex-end">
+    <label class="gx-check" style="min-height: 0"><input type="radio" name="stage" value="off" {% if r.stage == 'off' %}checked{% endif %}><span>Hidden</span></label>
+    <label class="gx-check" style="min-height: 0"><input type="radio" name="stage" value="open" {% if r.stage == 'open' %}checked{% endif %}><span>Open to owners</span></label>
+    <label class="gx-field">Deadline (IST)
+      <input class="gx-input" type="datetime-local" name="deadline" value="{{ ist_input(r.deadline) }}" style="width: 240px">
+    </label>
+    <button class="gx-btn gx-btn--sm gx-btn--ink" type="submit">Save</button>
+  </form>
+  {% endif %}
+
+  <h3 style="font-size: 15px; margin: var(--s4) 0 8px">Teams</h3>
+  <div class="gx-scroll"><table class="gx-table">
+    <thead><tr><th scope="col">Team</th><th scope="col">Submitted</th><th scope="col" class="gx-r">Keep</th><th scope="col" class="gx-r">Release</th><th scope="col" class="gx-r">Refund</th><th scope="col" class="gx-r">Purse after</th></tr></thead>
+    <tbody>{% for row in summary %}<tr>
+      <th scope="row">{{ team_name(league.id, row.owner) }}</th>
+      <td>{% if row.submitted %}<time data-t="{{ row.submitted_at }}">{{ row.submitted_at }}</time>{% else %}<span class="gx-pill">Not yet: full squad released</span>{% endif %}</td>
+      <td class="gx-r">{{ row.kept }}</td><td class="gx-r">{{ row.released }}</td>
+      <td class="gx-r">₹{{ crores(row.refund) }}{% if row.extra %} (−₹{{ crores(row.extra) }} pair){% endif %}</td>
+      <td class="gx-r">{{ '₹' ~ crores(row.purse_after) if row.purse_after is not none else '–' }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+
+  {% if r.stage == 'open' %}
+  <form method="post" action="{{ league.dashboard_prefix }}/retention/apply" style="margin-top: 12px" onsubmit="return confirm('Apply retention for every team now? Released players leave their squads and go to the auction pool. This cannot be undone from the website.')">
+    <label class="gx-check" style="min-height: 0"><input type="checkbox" name="force"><span>Apply before the deadline</span></label>
+    <button class="gx-btn gx-btn--sm gx-btn--ink" type="submit">Apply retention</button>
+  </form>
+  {% endif %}
+
+  <h3 style="font-size: 15px; margin: var(--s4) 0 8px">Add new IPL signings to the auction pool</h3>
+  <form method="post" action="{{ league.dashboard_prefix }}/retention/pool-import" class="gx-stack" style="gap: 8px">
+    <textarea class="gx-input" name="lines" rows="4" placeholder="One per line: Name, Role, Indian or Overseas, base price in crores (optional)&#10;e.g. Some Player, Bowler, Overseas, 0.5" style="font-family: ui-monospace, monospace; font-size: 13px"></textarea>
+    <div><button class="gx-btn gx-btn--sm" type="submit">Add to pool</button></div>
+  </form>
+</details>
+{% endif %}
+
+{% if mine and my_team and plan %}
+  {% if r.stage == 'applied' %}
+    {% set res = r.results.get(mine, {}) %}
+    <section class="gx-card">
+      <h2 class="gx-h2">Your result</h2>
+      <p>Kept {{ res.kept|length }}, released {{ res.released|length }}. Refund ₹{{ crores(res.refund) }}{% if res.extra %}, pair cost ₹{{ crores(res.extra) }}{% endif %}. Purse now {{ '₹' ~ crores(res.purse_after) if res.purse_after is not none else '–' }}.</p>
+      {% if res.released %}<p class="gx-muted">Released: {{ res.released|join(', ') }}</p>{% endif %}
+    </section>
+  {% else %}
+    <div class="gx-alert {{ 'gx-alert--ok' if choice else 'gx-alert--warn' }}">
+      {% if choice %}Saved <time data-t="{{ choice.submitted_at }}">{{ choice.submitted_at }}</time>. You can change it until the deadline.
+      {% else %}<strong>You haven't submitted yet.</strong> If you don't submit by the deadline, your whole squad is released.{% endif %}
+    </div>
+    {% if not can_edit %}<p class="gx-muted">{{ why }}</p>{% endif %}
+
+    <form method="post" action="{{ league.dashboard_prefix }}/retention/submit" id="ret-form" class="gx-card">
+      <h2 class="gx-h2">Your squad</h2>
+      <p class="gx-muted" style="margin: 4px 0 12px">Untick a player to release him. A release refunds his book value to your purse. Purse now ₹{{ crores(plan.purse_before) if plan.purse_before is not none else '–' }}.</p>
+      <div class="gx-scroll"><table class="gx-table">
+        <thead><tr><th scope="col">Keep</th><th scope="col">Player</th><th scope="col" class="gx-r">Book value</th></tr></thead>
+        <tbody>
+        {% for p in my_team.players|sort(attribute='price', reverse=True) %}
+          {% set must = forced(p) %}
+          <tr>
+            {% if p.pair %}
+            <td colspan="2">
+              <strong>{{ p.pair.name }} / {{ p.name }}</strong> <span class="gx-muted">(injury-replacement pair)</span>
+              <select class="gx-input" name="pair:{{ p.name }}" data-price="{{ p.price }}" data-pair style="margin-top: 6px; max-width: 360px" {% if not can_edit %}disabled{% endif %}>
+                {% for k, label in pair_options.items() %}<option value="{{ k }}" {% if (choice and choice.pairs.get(p.name) == k) or (not choice and k == 'replacement') %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+            </td>
+            {% else %}
+            <td><input type="checkbox" class="ret-keep" data-price="{{ p.price }}" value="{{ p.name }}" {% if must or not choice or p.name not in choice.release %}checked{% endif %} {% if must or not can_edit %}disabled{% endif %} aria-label="Keep {{ p.name }}" style="width: 22px; height: 22px"></td>
+            <td>{{ p.name }} <span class="gx-muted" style="font-size: 13px">{{ p.role }}, {{ p.country }}</span>{% if must %}<br><span class="gx-muted" style="font-size: 13px">{{ must }}</span>{% endif %}</td>
+            {% endif %}
+            <td class="gx-r">₹{{ crores(p.price) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <div id="ret-preview" class="gx-alert" style="margin: 12px 0" role="status"></div>
+      {% if can_edit %}<button class="gx-btn gx-btn--ink" type="submit">Save my retention</button>{% endif %}
+    </form>
+  {% endif %}
+{% elif not user.is_admin %}
+  <p class="gx-muted">Owners choose their retentions here. Results appear once the admin applies them.</p>
+{% endif %}
+
+{% if pool %}
+<section class="gx-card" style="margin-top: var(--s4)">
+  <h2 class="gx-h2">Auction pool ({{ pool|length }})</h2>
+  <div class="gx-scroll"><table class="gx-table" style="margin-top: 8px">
+    <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col">From</th><th scope="col" class="gx-r">Book value</th></tr></thead>
+    <tbody>{% for p in pool %}<tr><td>{{ p.name }}</td><td>{{ p.role }}, {{ p.country }}</td><td>{{ team_name(league.id, p.from_owner) if p.from_owner else 'New signing' }}</td><td class="gx-r">{{ '₹' ~ crores(p.book_value) if p.book_value else '–' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+<script>
+(function () {
+  document.querySelectorAll('time[data-t]').forEach(el => {
+    const opts = { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' };
+    if (el.dataset.full !== undefined) Object.assign(opts, { second: '2-digit', year: 'numeric' });
+    el.textContent = new Date(el.dataset.t).toLocaleString('en-IN', opts);
+  });
+  const form = document.getElementById('ret-form');
+  if (!form) return;
+  const purse = {{ plan.purse_before if plan and plan.purse_before is not none else 'null' }};
+  const cr = (l) => (l / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' cr';
+  const update = () => {
+    let keep = 0, refund = 0, extra = 0;
+    form.querySelectorAll('.ret-keep').forEach(c => { if (c.checked) keep++; else refund += +c.dataset.price; });
+    form.querySelectorAll('[data-pair]').forEach(s => {
+      const p = +s.dataset.price;
+      if (s.value === 'both') { keep += 2; extra += p; }
+      else if (s.value === 'release') refund += p;
+      else keep += 1;
+    });
+    const after = purse === null ? null : purse + refund - extra;
+    document.getElementById('ret-preview').textContent =
+      `You keep ${keep} players. Refund ${cr(refund)}${extra ? `, pair cost ${cr(extra)}` : ''}.` +
+      (after === null ? '' : ` Purse after retention: ${cr(after)}.`) + (keep > 20 ? ' Too many: the maximum squad is 20.' : '');
+  };
+  form.addEventListener('change', update);
+  form.addEventListener('submit', () => {
+    // send released players (unticked boxes)
+    form.querySelectorAll('.ret-keep').forEach(c => {
+      if (!c.checked && !c.disabled) {
+        const h = document.createElement('input'); h.type = 'hidden'; h.name = 'release'; h.value = c.value; form.appendChild(h);
+      }
+    });
+  });
+  update();
+})();
+</script>
+{% endblock %}

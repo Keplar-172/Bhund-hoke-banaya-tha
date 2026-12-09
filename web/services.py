@@ -317,6 +317,8 @@ def get_season_form(cfg: LeagueConfig = None, last_n: int = 5,
 
 def get_team_page_data(cfg: LeagueConfig, owner: str) -> Dict[str, Any] | None:
     """One fantasy team: standing, squad with points, and every match result."""
+    import squad_rules
+    import trades
     from storage import load_teams
     team_cfg = load_teams(cfg).get("teams", {}).get(owner)
     if team_cfg is None:
@@ -350,6 +352,8 @@ def get_team_page_data(cfg: LeagueConfig, owner: str) -> Dict[str, Any] | None:
             "points": total, "played": len(played),
             "avg": round(total / len(played), 1) if played else 0,
             "best": max((v.get("total", 0) or 0 for v in played), default=0),
+            "pair": (p.get("pair") or {}).get("name"),
+            "acquired_in_trade": p.get("acquired_in_trade"),
         })
     squad.sort(key=lambda x: (-x["points"], x["name"]))
 
@@ -376,6 +380,8 @@ def get_team_page_data(cfg: LeagueConfig, owner: str) -> Dict[str, Any] | None:
         "teams_count": len(board),
         "wins": tf.get("wins", 0), "move": tf.get("move", 0), "form": tf.get("form", []),
         "captain": cap, "vice_captain": vc, "budget": team_cfg.get("budget"),
+        "purse": trades.purse(team_cfg),
+        "squad_check": squad_rules.check(team_cfg, squad_rules.rules_for(cfg)),
         "spent": sum(p["price"] or 0 for p in squad),
         "squad": squad, "matches": matches, "best": best,
         "top_player": squad[0] if squad and squad[0]["points"] else None,

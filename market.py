@@ -43,8 +43,37 @@ def load(t) -> dict:
     m.setdefault("note", "")
     m.setdefault("top_ups", [])
     m.setdefault("cvc_locked", False)   # admin switch: owners can't change C/VC
+    m.setdefault("window_name", "")     # e.g. "Trading window 1"
+    m.setdefault("auto_close_at", "")   # UTC ISO; a live window closes itself then
+    m.setdefault("squad_rules", {})
     m["rules"] = {**DEFAULT_RULES, **m.get("rules", {})}
+    if m["stage"] == "live" and m["auto_close_at"] and \
+            datetime.now(timezone.utc).isoformat() >= m["auto_close_at"] and not _closing:
+        _close(t, m, "The trading window closed at its scheduled time.")
     return m
+
+
+_closing = False
+
+
+def _close(t, m: dict, note: str) -> None:
+    """Close a live window: stage -> closed, and every open offer expires."""
+    global _closing
+    _closing = True
+    try:
+        m["stage"] = "closed"
+        m.setdefault("stage_log", []).append(
+            {"stage": "closed", "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+             "auto": True})
+        m["_announced"] = "closed"
+        save(t, m)
+        import trades
+        trades.expire_all(t, note)
+        import feed
+        feed.system(t.id, f"{m.get('window_name') or 'The trading window'} has closed. Open offers have expired.",
+                    "market", link=f"{t.dashboard_prefix}/market")
+    finally:
+        _closing = False
 
 
 def save(t, m: dict) -> None:
@@ -59,12 +88,30 @@ def update(t, stage: str | None = None, **fields) -> dict:
     if stage is not None:
         if stage not in STAGES:
             raise ValueError(f"Unknown stage {stage}")
+        was_live = m["stage"] == "live"
         m["stage"] = stage
+        if stage != m.get("_announced"):
+            import feed
+            label = m.get("window_name") or fields.get("window_name") or "The trading window"
+            text = {"live": f"{label} is open. Make your offers in the Market.",
+                    "closed": f"{label} is closed.", "scheduled": f"{label} opens soon.",
+                    "paused": f"{label} is paused by the admin."}.get(stage)
+            if text and (stage != "closed" or was_live):
+                feed.system(t.id, text, "market", link=f"{t.dashboard_prefix}/market")
+            m["_announced"] = stage
+        if was_live and stage != "live":
+            import trades   # paused keeps offers; closed or off expires them
+            if stage in ("closed", "off"):
+                trades.expire_all(t, "The trading window closed.")
         m.setdefault("stage_log", []).append(
             {"stage": stage, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
     if "cvc_locked" in fields and fields["cvc_locked"] is not None:
         m["cvc_locked"] = bool(fields["cvc_locked"])
-    for k in ("opens_at", "closes_at", "note", "mode"):
+    if "auto_close_at" in fields and fields["auto_close_at"] is not None:
+        m["auto_close_at"] = str(fields["auto_close_at"])
+    if fields.get("squad_rules") is not None:
+        m["squad_rules"] = fields["squad_rules"]
+    for k in ("opens_at", "closes_at", "note", "mode", "window_name"):
         if k in fields and fields[k] is not None:
             m[k] = str(fields[k])[:300]
     for k, v in (fields.get("rules") or {}).items():
@@ -90,6 +137,28 @@ def visible(t) -> bool:
 
 def is_open(t) -> bool:
     return load(t)["stage"] == "live"
+
+
+def ist_to_utc_iso(local: str) -> str:
+    """'2027-01-16T23:59' (IST, from a datetime-local input) -> UTC ISO, '' if empty."""
+    from datetime import timedelta
+    if not local:
+        return ""
+    d = datetime.fromisoformat(local)
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone(timedelta(hours=5, minutes=30)))
+    if d.second == 0 and local.endswith(":59"):   # 23:59 means the end of that minute
+        d = d.replace(second=59)
+    return d.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def utc_to_ist_input(iso: str) -> str:
+    """UTC ISO -> 'YYYY-MM-DDTHH:MM' in IST for a datetime-local input."""
+    from datetime import timedelta
+    if not iso:
+        return ""
+    d = datetime.fromisoformat(iso).astimezone(timezone(timedelta(hours=5, minutes=30)))
+    return d.strftime("%Y-%m-%dT%H:%M")
 
 
 def crores(lakhs) -> str:

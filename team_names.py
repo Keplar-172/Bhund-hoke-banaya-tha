@@ -81,6 +81,9 @@ def set_name(tournament_id: str, owner: str, name: str, all_owners: list, by: st
             row.owner_used = True
     with _lock:
         _cache.pop(tournament_id, None)
+    if name:
+        import feed
+        feed.system(tournament_id, f"{owner}'s team is now called {name}.", "team")
     return name
 
 

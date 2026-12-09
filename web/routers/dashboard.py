@@ -225,6 +225,7 @@ def _my_team(user: User, league) -> str | None:
 async def market_page(request: Request, user: User = Depends(require_auth),
                       counter: int = 0, to: str = "", msg: str = "", err: str = ""):
     import market
+    import squad_rules
     import trades
     from storage import load_teams
     league = _get_league(request)
@@ -255,6 +256,10 @@ async def market_page(request: Request, user: User = Depends(require_auth),
         "log": [o for o in all_offers if o["status"] in ("accepted", "reversed")],
         "open_all": [o for o in all_offers if o["status"] == "open"] if user.is_admin else [],
         "lock": trades.match_lock(league), "prefill": prefill, "msg": msg[:300], "err": err[:300],
+        "ist_input": market.utc_to_ist_input,
+        "squad_rule_labels": squad_rules.LABELS,
+        "squad_rules_now": squad_rules.rules_for(league),
+        "compliance": squad_rules.report(league) if user.is_admin else [],
     })
 
 
@@ -353,23 +358,33 @@ async def market_settings(request: Request, user: User = Depends(require_auth)):
         except (TypeError, ValueError):
             pass
     rules["block_during_matches"] = bool(form.get("block_during_matches"))
-    market.update(league, cvc_locked=bool(form.get("cvc_locked")))
+    import squad_rules
+    srules = {}
+    for k in squad_rules.DEFAULT_RULES:
+        v = str(form.get(f"sr_{k}", "")).strip()
+        srules[k] = int(v) if v.isdigit() else None
+    try:
+        auto_close = market.ist_to_utc_iso(str(form.get("auto_close_at", "")).strip())
+    except ValueError:
+        return _market_redirect(league, err="That closing time isn't a valid date and time.")
+    market.update(league, stage=str(form.get("stage")) if form.get("stage") else None,
+                  opens_at=form.get("opens_at"), closes_at=form.get("closes_at"),
+                  note=form.get("note"), window_name=form.get("window_name"),
+                  auto_close_at=auto_close, cvc_locked=bool(form.get("cvc_locked")),
+                  squad_rules=srules, rules=rules)
+    msg = "Market settings saved."
     if str(form.get("top_up", "")).strip():
         import trades
         try:
             amount = market.to_lakhs(str(form.get("top_up")))
             n = trades.top_up_purses(league, amount)
         except ValueError as exc:
-            return _market_redirect(league, err=f"Top-up not done: {exc}")
-        market.update(league, rules=rules)
+            return _market_redirect(league, err=f"Settings saved, but the top-up wasn't done: {exc}")
         log = market.load(league)
         log.setdefault("top_ups", []).append({"lakhs": amount, "teams": n})
         market.save(league, log)
-        return _market_redirect(league, msg=f"Added ₹{market.crores(amount)} to {n} purses. Other settings saved.")
-    market.update(league, stage=str(form.get("stage")) if form.get("stage") else None,
-                  opens_at=form.get("opens_at"), closes_at=form.get("closes_at"),
-                  note=form.get("note"), rules=rules)
-    return _market_redirect(league, msg="Market settings saved.")
+        msg = f"Settings saved and ₹{market.crores(amount)} added to {n} purses."
+    return _market_redirect(league, msg=msg)
 
 
 @router.post("/team/{owner}/captains")
@@ -393,3 +408,234 @@ async def set_captains(owner: str, request: Request, user: User = Depends(requir
     except trades.TradeError as exc:
         return RedirectResponse(f"{base}?rename_error={quote(str(exc))}", status_code=303)
     return RedirectResponse(f"{base}?renamed=3#squad-h", status_code=303)
+
+
+# ── Retention and release ────────────────────────────────────────────────────
+
+def _ret_redirect(league, msg: str = "", err: str = ""):
+    from urllib.parse import quote
+    q = f"?msg={quote(msg)}" if msg else (f"?err={quote(err)}" if err else "")
+    return RedirectResponse(f"{league.dashboard_prefix}/retention{q}", status_code=303)
+
+
+@router.get("/retention", response_class=HTMLResponse)
+async def retention_page(request: Request, user: User = Depends(require_auth),
+                         msg: str = "", err: str = ""):
+    import auction_pool
+    import retention
+    from storage import load_teams
+    league = _get_league(request)
+    d = retention.load(league)
+    if d["stage"] == "off" and not user.is_admin:
+        raise HTTPException(status_code=404, detail="Retention isn't open for this league.")
+    mine = _my_team(user, league)
+    teams = load_teams(league).get("teams", {})
+    my_team = teams.get(mine) if mine else None
+    choice = d["choices"].get(mine) if mine else None
+    can_edit, why = retention.can_edit(league)
+    return templates.TemplateResponse(request=request, name="retention.html", context={
+        "user": user, "league": league, "page": "retention", "r": d, "mine": mine,
+        "my_team": my_team, "choice": choice,
+        "plan": retention.plan(my_team, choice) if my_team else None,
+        "can_edit": can_edit, "why": why, "pair_options": retention.PAIR_OPTIONS,
+        "forced": retention.forced, "ist_input": market_mod.utc_to_ist_input,
+        "summary": retention.summary(league) if user.is_admin else [],
+        "pool": auction_pool.load(league) if (user.is_admin or d["stage"] == "applied") else [],
+        "msg": msg[:400], "err": err[:400],
+    })
+
+
+@router.post("/retention/submit")
+async def retention_submit(request: Request, user: User = Depends(require_auth)):
+    import retention
+    league = _get_league(request)
+    mine = _my_team(user, league)
+    if not mine:
+        raise HTTPException(status_code=403, detail="Only team owners submit retention.")
+    form = await request.form()
+    release = [str(x) for x in form.getlist("release")]
+    pairs = {k[5:]: str(v) for k, v in form.items() if k.startswith("pair:")}
+    try:
+        res = retention.submit(league, mine, release, pairs, by=f"user:{user.id}")
+    except retention.RetentionError as exc:
+        return _ret_redirect(league, err=str(exc))
+    return _ret_redirect(league, msg=(
+        f"Saved: you keep {len(res['kept'])} players and release "
+        f"{len([p for p in res['released'] if not p.get('no_refund')])}. You can change this until the deadline."))
+
+
+@router.post("/retention/settings")
+async def retention_settings(request: Request, user: User = Depends(require_auth)):
+    import retention
+    if not user.is_admin:
+        raise HTTPException(status_code=403)
+    league = _get_league(request)
+    form = await request.form()
+    d = retention.load(league)
+    stage = str(form.get("stage", d["stage"]))
+    if stage in ("off", "open") and d["stage"] != "applied":
+        d["stage"] = stage
+    try:
+        d["deadline"] = market_mod.ist_to_utc_iso(str(form.get("deadline", "")).strip())
+    except ValueError:
+        return _ret_redirect(league, err="That deadline isn't a valid date and time.")
+    retention.save(league, d)
+    return _ret_redirect(league, msg="Retention settings saved.")
+
+
+@router.post("/retention/apply")
+async def retention_apply(request: Request, user: User = Depends(require_auth)):
+    import retention
+    if not user.is_admin:
+        raise HTTPException(status_code=403)
+    league = _get_league(request)
+    form = await request.form()
+    d = retention.load(league)
+    if not retention.deadline_passed(d) and not form.get("force"):
+        return _ret_redirect(league, err="The deadline hasn't passed yet. Tick 'apply before the deadline' to do it anyway.")
+    try:
+        res = retention.apply(league)
+    except retention.RetentionError as exc:
+        return _ret_redirect(league, err=str(exc))
+    released = sum(len(r["released"]) for r in res.values())
+    return _ret_redirect(league, msg=f"Retention applied: {released} players released to the auction pool, purses refunded.")
+
+
+@router.post("/retention/pool-import")
+async def retention_pool_import(request: Request, user: User = Depends(require_auth)):
+    import auction_pool
+    if not user.is_admin:
+        raise HTTPException(status_code=403)
+    league = _get_league(request)
+    form = await request.form()
+    added, problems = auction_pool.import_signings(league, str(form.get("lines", "")))
+    if problems:
+        return _ret_redirect(league, err=f"Added {added}. Problems: " + "; ".join(problems[:5]))
+    return _ret_redirect(league, msg=f"Added {added} players to the auction pool.")
+
+
+# ── Feed ─────────────────────────────────────────────────────────────────────
+
+def _feed_author(user: User) -> tuple[str | None, str]:
+    """(author key, display name) or (None, '') for the read-only viewer."""
+    if user.is_owner:
+        p = profiles.get(user.id)
+        return f"user:{user.id}", (p["display"] if p else user.username)
+    if user.is_admin:
+        return "admin", "Admin"
+    return None, ""
+
+
+def _feed_redirect(league, anchor: str = "", err: str = ""):
+    from urllib.parse import quote
+    q = f"?err={quote(err)}" if err else ""
+    return RedirectResponse(f"{league.dashboard_prefix}/feed{q}{anchor}", status_code=303)
+
+
+@router.get("/feed", response_class=HTMLResponse)
+async def feed_page(request: Request, user: User = Depends(require_auth),
+                    tab: str = "all", before: int = 0, err: str = ""):
+    import feed
+    league = _get_league(request)
+    key, _name = _feed_author(user)
+    people = profiles.for_teams(league.id)            # owner key -> person
+    by_user = {p["user_id"]: (owner, p) for owner, p in people.items()}
+    items = feed.posts(league.id, key, limit=30, before=before or None,
+                       kind={"people": "people", "updates": "updates"}.get(tab))
+    return templates.TemplateResponse(request=request, name="feed.html", context={
+        "user": user, "league": league, "page": "feed", "items": items, "tab": tab,
+        "can_write": key is not None, "me_key": key, "by_user": by_user,
+        "emojis": feed.EMOJIS, "max_post": feed.MAX_POST, "max_comment": feed.MAX_COMMENT,
+        "err": err[:300], "older": items[-1]["id"] if len(items) >= 30 else 0,
+    })
+
+
+@router.post("/feed/post")
+async def feed_post(request: Request, user: User = Depends(require_auth)):
+    import feed
+    league = _get_league(request)
+    key, name = _feed_author(user)
+    if not key:
+        raise HTTPException(status_code=403, detail="The shared viewer login can read the feed but not post.")
+    form = await request.form()
+    kind = "announcement" if user.is_admin and form.get("announce") else "post"
+    try:
+        pid = feed.write(league.id, key, name, str(form.get("body", "")), kind=kind)
+    except feed.FeedError as exc:
+        return _feed_redirect(league, err=str(exc))
+    if kind == "announcement" and form.get("pin"):
+        feed.pin(league.id, pid)
+    return _feed_redirect(league, anchor=f"#post-{pid}")
+
+
+@router.post("/feed/{post_id}/react")
+async def feed_react(post_id: int, request: Request, user: User = Depends(require_auth)):
+    import feed
+    league = _get_league(request)
+    key, _ = _feed_author(user)
+    if not key:
+        raise HTTPException(status_code=403)
+    form = await request.form()
+    try:
+        feed.react(league.id, post_id, key, str(form.get("emoji", "")))
+    except feed.FeedError as exc:
+        if request.headers.get("x-requested-with") == "fetch":
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        return _feed_redirect(league, err=str(exc))
+    if request.headers.get("x-requested-with") == "fetch":
+        post = next((p for p in feed.posts(league.id, key, limit=200) if p["id"] == post_id), None)
+        return JSONResponse({"reactions": post["reactions"] if post else []})
+    return _feed_redirect(league, anchor=f"#post-{post_id}")
+
+
+@router.post("/feed/{post_id}/comment")
+async def feed_comment(post_id: int, request: Request, user: User = Depends(require_auth)):
+    import feed
+    league = _get_league(request)
+    key, name = _feed_author(user)
+    if not key:
+        raise HTTPException(status_code=403)
+    form = await request.form()
+    try:
+        feed.comment(league.id, post_id, key, name, str(form.get("body", "")))
+    except feed.FeedError as exc:
+        return _feed_redirect(league, err=str(exc), anchor=f"#post-{post_id}")
+    return _feed_redirect(league, anchor=f"#post-{post_id}")
+
+
+@router.post("/feed/{post_id}/delete")
+async def feed_delete(post_id: int, request: Request, user: User = Depends(require_auth)):
+    import feed
+    league = _get_league(request)
+    key, _ = _feed_author(user)
+    if not key:
+        raise HTTPException(status_code=403)
+    try:
+        feed.delete_post(league.id, post_id, key, user.is_admin)
+    except feed.FeedError as exc:
+        return _feed_redirect(league, err=str(exc))
+    return _feed_redirect(league)
+
+
+@router.post("/feed/{post_id}/pin")
+async def feed_pin(post_id: int, request: Request, user: User = Depends(require_auth)):
+    import feed
+    if not user.is_admin:
+        raise HTTPException(status_code=403)
+    league = _get_league(request)
+    feed.pin(league.id, post_id)
+    return _feed_redirect(league, anchor=f"#post-{post_id}")
+
+
+@router.post("/feed/comment/{comment_id}/delete")
+async def feed_comment_delete(comment_id: int, request: Request, user: User = Depends(require_auth)):
+    import feed
+    league = _get_league(request)
+    key, _ = _feed_author(user)
+    if not key:
+        raise HTTPException(status_code=403)
+    try:
+        feed.delete_comment(league.id, comment_id, key, user.is_admin)
+    except feed.FeedError as exc:
+        return _feed_redirect(league, err=str(exc))
+    return _feed_redirect(league)

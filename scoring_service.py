@@ -181,6 +181,8 @@ def auto_score(t) -> dict:
             e.update(done=True, note=sc.get("status", ""),
                      mom_pending=not cached.get("man_of_the_match"))
             result["matches_processed"].append({"match_id": mid, "description": e.get("title", "")})
+            import feed
+            feed.match_scored(t, mid)
 
         # Man of the Match announced late: one 'comm' call, then rescore from cache.
         for mid in sched_mod.mom_due(sched):
@@ -221,6 +223,8 @@ def score_uploaded(match_id: int, t, scorecard_data: dict, mom: str | None = Non
     cache_scorecard(match_id, scorecard_data, t)
     # No 'comm' call here: a missing MoM is picked up by the MoM retry.
     results = score_match(match_id, t, scorecard_data=scorecard_data, fetch_mom=False)
+    import feed
+    feed.match_scored(t, match_id)
 
     sched = sched_mod.load(t)
     e = sched_mod.entry(sched, match_id)

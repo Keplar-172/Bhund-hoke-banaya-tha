@@ -147,6 +147,10 @@ def main() -> None:
     os.makedirs(os.path.join(args.data, "tournaments"), exist_ok=True)
     migrate(args.data)
     seed(args.data, args.seed)
+    # One-time data changes (migrations.py); modules read DATA_ROOT on import.
+    os.environ["DATA_ROOT"] = args.data
+    import migrations
+    migrations.run()
     log("Data directory ready.")
 
 

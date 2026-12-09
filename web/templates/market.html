@@ -23,7 +23,7 @@
 {% block content %}
 <div class="gx-pagehead">
   <div>
-    <h1 class="gx-h1">Trading window</h1>
+    <h1 class="gx-h1">{{ m.window_name or 'Trading window' }}</h1>
     <p class="gx-lede">{{ league.name }} · <span class="gx-pill{% if m.stage == 'live' %} gx-pill--ok{% endif %}">{{ {'off': 'Hidden', 'scheduled': 'Opens soon', 'live': 'Open', 'paused': 'Paused', 'closed': 'Closed'}[m.stage] }}</span></p>
   </div>
 </div>
@@ -32,7 +32,7 @@
 {% if m.stage == 'scheduled' %}<div class="gx-alert gx-alert--warn">Trading opens {{ m.opens_at or 'soon' }}. Look through the squads and plan your offers.</div>{% endif %}
 {% if m.stage == 'paused' %}<div class="gx-alert gx-alert--warn">The admin has paused trading. Offers can't be sent or accepted right now.</div>{% endif %}
 {% if m.stage == 'closed' %}<div class="gx-alert">The trading window is closed. Here's what happened.</div>{% endif %}
-{% if m.stage == 'live' and m.closes_at %}<div class="gx-alert">Open until {{ m.closes_at }}.</div>{% endif %}
+{% if m.stage == 'live' and (m.closes_at or m.auto_close_at) %}<div class="gx-alert">Open until {% if m.auto_close_at %}<time data-t="{{ m.auto_close_at }}" data-full>{{ m.auto_close_at }}</time> IST. Open offers expire when it closes{% else %}{{ m.closes_at }}{% endif %}.</div>{% endif %}
 {% if m.stage == 'live' and lock %}<div class="gx-alert gx-alert--warn">{{ lock }}</div>{% endif %}
 
 {% if err %}<div class="gx-alert gx-alert--error" role="alert">{{ err }}</div>{% endif %}
@@ -57,6 +57,10 @@
         {% for st in stages %}<label class="gx-check" style="min-height: 0"><input type="radio" name="stage" value="{{ st }}" {% if m.stage == st %}checked{% endif %}><span>{{ stage_labels[st] }}</span></label>{% endfor %}
       </div>
     </fieldset>
+    <label class="gx-field">Window name <input class="gx-input" name="window_name" value="{{ m.window_name }}" placeholder="e.g. Trading window 1" maxlength="80"></label>
+    <label class="gx-field">Close automatically at (IST; trading stops and open offers expire)
+      <input class="gx-input" type="datetime-local" name="auto_close_at" value="{{ ist_input(m.auto_close_at) }}" style="width: 240px">
+    </label>
     <label class="gx-field">Opens (shown to owners) <input class="gx-input" name="opens_at" value="{{ m.opens_at }}" placeholder="e.g. 1 Dec, 8 PM"></label>
     <label class="gx-field">Closes (shown to owners) <input class="gx-input" name="closes_at" value="{{ m.closes_at }}" placeholder="e.g. 15 Dec, midnight"></label>
     <label class="gx-field">Note for owners <input class="gx-input" name="note" value="{{ m.note }}" maxlength="300"></label>
@@ -68,10 +72,28 @@
       <input class="gx-input" name="top_up" inputmode="decimal" placeholder="e.g. 10" style="width: 160px" onchange="if(this.value && !confirm('Add ' + this.value + ' cr to every team\'s purse when you save?')) this.value=''">
     </label>
     {% if m.top_ups %}<p class="gx-muted" style="margin: 0; font-size: 13px">Top-ups so far: {% for u in m.top_ups %}₹{{ crores(u.lakhs) }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+    <fieldset style="border: 0; padding: 0; margin: 0">
+      <legend style="font-size: 13px; color: var(--ink-soft); padding: 0">Squad rules (leave empty to switch a rule off). The maximum squad is enforced on every trade; the others are checked at the final lock.</legend>
+      <div class="gx-actions" style="margin-top: 6px">
+        {% for k, label in squad_rule_labels.items() %}
+        <label class="gx-field">{{ label }} <input class="gx-input" name="sr_{{ k }}" inputmode="numeric" value="{{ squad_rules_now[k] if squad_rules_now[k] is not none else '' }}" style="width: 90px"></label>
+        {% endfor %}
+      </div>
+    </fieldset>
     <label class="gx-check"><input type="checkbox" name="cvc_locked" {% if m.cvc_locked %}checked{% endif %}><span>Lock captain and vice-captain changes for owners<small>They're also locked automatically once the tournament is live.</small></span></label>
     <label class="gx-check"><input type="checkbox" name="block_during_matches" {% if m.rules.block_during_matches %}checked{% endif %}><span>No trades while a match is on or waiting to be scored</span></label>
     <div><button class="gx-btn gx-btn--ink" type="submit">Save</button></div>
   </form>
+  {% if compliance %}
+  <h3 style="font-size: 15px; margin: var(--s4) 0 8px">Squad check</h3>
+  <div class="gx-scroll"><table class="gx-table">
+    <thead><tr><th scope="col">Team</th><th scope="col">Squad</th><th scope="col">Overseas</th><th scope="col">Keepers</th><th scope="col">Problems</th></tr></thead>
+    <tbody>{% for r in compliance %}<tr>
+      <th scope="row">{{ team_name(league.id, r.owner) }}</th><td>{{ r.counts.squad }}</td><td>{{ r.counts.overseas }}</td><td>{{ r.counts.keepers }}</td>
+      <td>{% if r.problems %}{% for pr in r.problems %}<span class="gx-muted" style="font-size: 13px; display: block">{{ pr.message }}</span>{% endfor %}{% else %}<span class="gx-pill gx-pill--ok">OK</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
   {% if open_all %}
   <h3 style="font-size: 15px; margin: var(--s4) 0 8px">Open offers in the league ({{ open_all|length }})</h3>
   {% for o in open_all %}{{ offer_card(o, actions=False) }}{% endfor %}
@@ -132,8 +154,8 @@
         <fieldset class="gx-split__main gx-pick">
           <legend>You give <span class="gx-muted">(purse {{ '₹' ~ crores(squads[mine].purse) if squads[mine].purse is not none else '–' }})</span></legend>
           {% for p in squads[mine].players %}
-          <label class="gx-check"><input type="checkbox" name="give" value="{{ p.name }}" {% if prefill and p.name in prefill.give %}checked{% endif %}>
-            <span>{{ p.name }}{% if p.name == squads[mine].captain %} <span class="gx-cap">C</span>{% elif p.name == squads[mine].vc %} <span class="gx-vc">VC</span>{% endif %}<small>{{ p.role }}{% if p.price %}, ₹{{ crores(p.price) }}{% endif %}</small></span></label>
+          <label class="gx-check"><input type="checkbox" name="give" value="{{ p.name }}" {% if prefill and p.name in prefill.give %}checked{% endif %} {% if p.acquired_in_trade or p.pair %}disabled{% endif %}>
+            <span>{{ p.name }}{% if p.name == squads[mine].captain %} <span class="gx-cap">C</span>{% elif p.name == squads[mine].vc %} <span class="gx-vc">VC</span>{% endif %}<small>{{ p.role }}{% if p.price %}, ₹{{ crores(p.price) }}{% endif %}{% if p.acquired_in_trade %} · traded in, can't be traded again{% elif p.pair %} · replacement pair with {{ p.pair.name }}, locked until retention{% endif %}</small></span></label>
           {% endfor %}
         </fieldset>
         <div class="gx-split__side">
@@ -141,8 +163,8 @@
           <fieldset class="gx-pick" data-team="{{ o }}" {% if not (prefill and prefill.to == o) %}hidden disabled{% endif %}>
             <legend>You get from {{ team_name(league.id, o) }} <span class="gx-muted">(purse {{ '₹' ~ crores(sq.purse) if sq.purse is not none else '–' }})</span></legend>
             {% for p in sq.players %}
-            <label class="gx-check"><input type="checkbox" name="get" value="{{ p.name }}" {% if prefill and prefill.to == o and p.name in prefill.take %}checked{% endif %}>
-              <span>{{ p.name }}{% if p.name == sq.captain %} <span class="gx-cap">C</span>{% elif p.name == sq.vc %} <span class="gx-vc">VC</span>{% endif %}<small>{{ p.role }}{% if p.price %}, ₹{{ crores(p.price) }}{% endif %}</small></span></label>
+            <label class="gx-check"><input type="checkbox" name="get" value="{{ p.name }}" {% if prefill and prefill.to == o and p.name in prefill.take %}checked{% endif %} {% if p.acquired_in_trade or p.pair %}disabled{% endif %}>
+              <span>{{ p.name }}{% if p.name == sq.captain %} <span class="gx-cap">C</span>{% elif p.name == sq.vc %} <span class="gx-vc">VC</span>{% endif %}<small>{{ p.role }}{% if p.price %}, ₹{{ crores(p.price) }}{% endif %}{% if p.acquired_in_trade %} · traded in, can't be traded again{% elif p.pair %} · replacement pair with {{ p.pair.name }}, locked until retention{% endif %}</small></span></label>
             {% endfor %}
           </fieldset>
           {% endfor %}
@@ -204,7 +226,9 @@
   // times in IST
   document.querySelectorAll('time[data-t]').forEach(el => {
     const d = new Date(el.dataset.t);
-    el.textContent = d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const opts = { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' };
+    if (el.dataset.full !== undefined) Object.assign(opts, { second: '2-digit', year: 'numeric' });
+    el.textContent = d.toLocaleString('en-IN', opts);
   });
   // WhatsApp share links
   const marketUrl = location.origin + '{{ league.dashboard_prefix }}/market';

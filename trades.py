@@ -35,10 +35,32 @@ def _aware(d):
 # ── Squads and purses ────────────────────────────────────────────────────────
 
 def purse(team: dict) -> int | None:
-    """Purse left in lakhs = budget - sum of player prices (None if no budget)."""
+    """Purse (cash) left in lakhs.
+
+    Cash model (IPL 2027 onwards): team["purse"] is the cash balance. It moves only
+    with cash in trades, releases (+book value), auction buys and admin top-ups;
+    a player's book value travels with him and never touches the purse in a trade.
+    Older tournaments without "purse": budget - sum of player prices."""
+    if team.get("purse") is not None:
+        return int(round(team["purse"]))
     if team.get("budget") is None:
         return None
     return int(round(team["budget"] - sum(p.get("price", 0) or 0 for p in team.get("players", []))))
+
+
+def _cash_model(team: dict) -> bool:
+    return team.get("purse") is not None
+
+
+def player_lock(p: dict) -> str | None:
+    """Why a player can't be traded right now, or None."""
+    if p.get("acquired_in_trade"):
+        return (f"{p['name']} was acquired in a trade this season, so he stays with "
+                "his new team for the rest of the season.")
+    if p.get("pair"):
+        return (f"{p['name']} and {p['pair']['name']} are an injury-replacement pair; "
+                "they can't be traded until retention decides the pair.")
+    return None
 
 
 def _player(team: dict, name: str) -> dict | None:
@@ -65,9 +87,13 @@ def match_lock(t) -> str | None:
     return None
 
 
-def _apply(teams: dict, a: str, b: str, give: list, get: list, cash: int) -> tuple[dict, list]:
+def _apply(teams: dict, a: str, b: str, give: list, get: list, cash: int,
+           rules: dict | None = None, check_locks: bool = True,
+           offer_id: int | None = None) -> tuple[dict, list]:
     """Return (new teams, notes). give: players a -> b; get: players b -> a;
-    cash > 0 paid by a to b. Raises TradeError on any rule problem."""
+    cash > 0 paid by a to b. Raises TradeError on any rule problem.
+    rules: squad rules (max squad enforced at all times). check_locks=False is
+    for admin reversals, which may move locked players back."""
     new = copy.deepcopy(teams)
     if a not in new or b not in new:
         raise TradeError("One of these teams doesn't exist in this league.")
@@ -83,6 +109,15 @@ def _apply(teams: dict, a: str, b: str, give: list, get: list, cash: int) -> tup
     for name in get:
         if not _player(new[b], name):
             raise TradeError(f"{name} is no longer in {b}'s squad.")
+    if check_locks:
+        for name in give:
+            lock = player_lock(_player(new[a], name))
+            if lock:
+                raise TradeError(lock)
+        for name in get:
+            lock = player_lock(_player(new[b], name))
+            if lock:
+                raise TradeError(lock)
 
     moving_ab = [_player(new[a], n) for n in give]
     moving_ba = [_player(new[b], n) for n in get]
@@ -90,38 +125,68 @@ def _apply(teams: dict, a: str, b: str, give: list, get: list, cash: int) -> tup
     new[b]["players"] = [p for p in new[b]["players"] if p["name"] not in get] + moving_ab
 
     if cash:
-        if new[a].get("budget") is None or new[b].get("budget") is None:
+        if _cash_model(new[a]) and _cash_model(new[b]):
+            new[a]["purse"] = new[a]["purse"] - cash
+            new[b]["purse"] = new[b]["purse"] + cash
+        elif new[a].get("budget") is not None and new[b].get("budget") is not None:
+            new[a]["budget"] = new[a]["budget"] - cash
+            new[b]["budget"] = new[b]["budget"] + cash
+        else:
             raise TradeError("This league has no purses, so trades can't include money.")
-        new[a]["budget"] = new[a]["budget"] - cash
-        new[b]["budget"] = new[b]["budget"] + cash
     for owner in (a, b):
         left = purse(new[owner])
         if left is not None and left < 0:
             raise TradeError(f"{owner} would be {market.crores(-left)} over their purse.")
+    if rules:
+        import squad_rules
+        for owner in (a, b):
+            before = len(teams[owner]["players"])
+            problems = squad_rules.always_violations(new[owner], rules)
+            # only refuse if this trade makes the squad bigger than allowed
+            if problems and len(new[owner]["players"]) > before:
+                raise TradeError(f"{owner}: " + " ".join(problems))
+    if offer_id is not None:   # players who moved now stay put for the season
+        for p in new[b]["players"]:
+            if p["name"] in give:
+                p["acquired_in_trade"] = offer_id
+        for p in new[a]["players"]:
+            if p["name"] in get:
+                p["acquired_in_trade"] = offer_id
 
-    notes = []
-    for owner in (a, b):
-        team = new[owner]
-        names = {p["name"] for p in team["players"]}
-        by_price = sorted(team["players"], key=lambda p: -(p.get("price") or 0))
-        if team.get("captain") and team["captain"] not in names:
-            pick = next((p["name"] for p in by_price if p["name"] != team.get("vice_captain")), None)
-            notes.append(f"{owner}'s captain {team['captain']} moves; {pick or 'nobody'} is captain until changed.")
-            team["captain"] = pick
-        if team.get("vice_captain") and team["vice_captain"] not in names:
-            pick = next((p["name"] for p in by_price if p["name"] != team.get("captain")), None)
-            notes.append(f"{owner}'s vice-captain {team['vice_captain']} moves; {pick or 'nobody'} is vice-captain until changed.")
-            team["vice_captain"] = pick
+    notes = fix_captains(new[a], a) + fix_captains(new[b], b)
     return new, notes
+
+
+def fix_captains(team: dict, owner: str) -> list:
+    """If the captain or vice-captain left the squad, hand the role to the most
+    expensive remaining player (until the owner or admin changes it). Returns notes."""
+    notes = []
+    names = {p["name"] for p in team.get("players", [])}
+    by_price = sorted(team.get("players", []), key=lambda p: -(p.get("price") or 0))
+    if team.get("captain") and team["captain"] not in names:
+        pick = next((p["name"] for p in by_price if p["name"] != team.get("vice_captain")), None)
+        notes.append(f"{owner}'s captain {team['captain']} moves; {pick or 'nobody'} is captain until changed.")
+        team["captain"] = pick
+    if team.get("vice_captain") and team["vice_captain"] not in names:
+        pick = next((p["name"] for p in by_price if p["name"] != team.get("captain")), None)
+        notes.append(f"{owner}'s vice-captain {team['vice_captain']} moves; {pick or 'nobody'} is vice-captain until changed.")
+        team["vice_captain"] = pick
+    return notes
 
 
 def preview(t, a: str, b: str, give: list, get: list, cash: int) -> dict:
     """Before/after for both teams, or an error message."""
+    import squad_rules
     teams = load_teams(t).get("teams", {})
+    rules = squad_rules.rules_for(t)
     try:
-        new, notes = _apply(teams, a, b, give, get, cash)
+        new, notes = _apply(teams, a, b, give, get, cash, rules=rules)
     except TradeError as exc:
         return {"ok": False, "error": str(exc)}
+    for o in (a, b):   # final-lock rules: warn, don't block
+        for r in squad_rules.check(new[o], rules):
+            if not r["ok"] and not r["always"]:
+                notes.append(f"Note for {o}: {r['message']}")
     side = lambda o: {"owner": o, "purse_before": purse(teams[o]), "purse_after": purse(new[o]),
                       "count_before": len(teams[o]["players"]), "count_after": len(new[o]["players"])}
     return {"ok": True, "a": side(a), "b": side(b), "notes": notes}
@@ -148,7 +213,9 @@ def _check_open(t) -> None:
 def make_offer(t, from_owner: str, to_owner: str, give: list, get: list, cash: int,
                message: str = "", by: str = "", parent_id: int | None = None) -> int:
     _check_open(t)
-    _apply(load_teams(t).get("teams", {}), from_owner, to_owner, give, get, cash)  # validate
+    import squad_rules
+    _apply(load_teams(t).get("teams", {}), from_owner, to_owner, give, get, cash,
+           rules=squad_rules.rules_for(t))  # validate
     hours = int(market.load(t)["rules"]["offer_expiry_hours"])
     with db.session() as s:
         o = TradeOffer(tournament_id=t.id, from_owner=from_owner, to_owner=to_owner, cash=cash,
@@ -186,7 +253,9 @@ def accept(t, offer_id: int, by_owner: str) -> dict:
             raise TradeError(f"This offer is {o.status} and can't be accepted.")
         give, get = _sides(o)
         teams = load_teams(t).get("teams", {})
-        new, notes = _apply(teams, o.from_owner, o.to_owner, give, get, o.cash)
+        import squad_rules
+        new, notes = _apply(teams, o.from_owner, o.to_owner, give, get, o.cash,
+                            rules=squad_rules.rules_for(t), offer_id=o.id)
         version = squads.record_change(
             t, new, f"Trade #{o.id}: {o.from_owner} <-> {o.to_owner}")
         o.status, o.responded_at, o.squad_version = "accepted", _now(), version
@@ -201,7 +270,11 @@ def accept(t, offer_id: int, by_owner: str) -> dict:
                 other.status, other.responded_at = "cancelled", _now()
                 other.status_note = f"A player in this offer was traded in trade #{o.id}."
                 cancelled.append(other.id)
-        return {"offer_id": o.id, "version": version, "notes": notes, "cancelled": cancelled}
+        info = {"id": o.id, "from": o.from_owner, "to": o.to_owner, "give": give, "take": get, "cash": o.cash}
+        result = {"offer_id": o.id, "version": version, "notes": notes, "cancelled": cancelled}
+    import feed
+    feed.trade_done(t, info)
+    return result
 
 
 def respond(t, offer_id: int, action: str, by_owner: str) -> None:
@@ -247,9 +320,14 @@ def reverse(t, offer_id: int, note: str = "") -> None:
         give, get = _sides(o)
         teams = load_teams(t).get("teams", {})
         try:
-            new, _notes = _apply(teams, o.to_owner, o.from_owner, give, get, o.cash)
+            new, _notes = _apply(teams, o.to_owner, o.from_owner, give, get, o.cash,
+                                 check_locks=False)
         except TradeError as exc:
             raise TradeError(f"Can't reverse: {exc} (a player may have been traded again).")
+        for owner in (o.from_owner, o.to_owner):   # players go back unlocked
+            for p in new[owner]["players"]:
+                if p.get("acquired_in_trade") == o.id:
+                    p.pop("acquired_in_trade", None)
         # put captains back if they were moved by this trade
         prev = next((v for v in squads.load_history(t) if v["version"] == (o.squad_version or 0) - 1), None)
         if prev:
@@ -260,6 +338,10 @@ def reverse(t, offer_id: int, note: str = "") -> None:
                         new[owner][role] = prev["teams"][owner][role]
         squads.record_change(t, new, f"Reversal of trade #{o.id}")
         o.status, o.status_note = "reversed", (note or "Reversed by the admin.")[:200]
+        info = {"id": o.id, "from": o.from_owner, "to": o.to_owner, "give": give, "take": get,
+                "cash": o.cash, "note": note}
+    import feed
+    feed.trade_done(t, info, reversed_=True)
 
 
 def set_captains(t, owner: str, captain: str, vice_captain: str, by: str) -> None:
@@ -287,12 +369,26 @@ def top_up_purses(t, lakhs: int) -> int:
     teams = copy.deepcopy(load_teams(t).get("teams", {}))
     n = 0
     for team in teams.values():
-        if team.get("budget") is not None:
+        if _cash_model(team):
+            team["purse"] = team["purse"] + lakhs
+            n += 1
+        elif team.get("budget") is not None:
             team["budget"] = team["budget"] + lakhs
             n += 1
     if not n:
         raise TradeError("These teams have no purses to top up.")
     squads.record_change(t, teams, f"Purse top-up: +{market.crores(lakhs)} for every team")
+    return n
+
+
+def expire_all(t, note: str = "The trading window closed.") -> int:
+    """Expire every open offer (called when a window closes). Returns how many."""
+    n = 0
+    with db.session() as s:
+        for o in s.scalars(select(TradeOffer).where(TradeOffer.tournament_id == t.id,
+                                                    TradeOffer.status == ACTIVE)):
+            o.status, o.status_note, o.responded_at = "expired", note, _now()
+            n += 1
     return n
 
 

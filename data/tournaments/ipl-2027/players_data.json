@@ -251,7 +251,7 @@
       "ipl_team": "Lucknow Super Giants",
       "ipl_team_short": "LSG",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 1825
     },
@@ -263,7 +263,7 @@
       "ipl_team": "Rajasthan Royals",
       "ipl_team_short": "RR",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 650
     },
@@ -275,7 +275,7 @@
       "ipl_team": "Sunrisers Hyderabad",
       "ipl_team_short": "SRH",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 1175
     },
@@ -287,7 +287,7 @@
       "ipl_team": "Lucknow Super Giants",
       "ipl_team_short": "LSG",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 1125
     },
@@ -299,7 +299,7 @@
       "ipl_team": "Gujarat Titans",
       "ipl_team_short": "GT",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 625
     },
@@ -311,7 +311,7 @@
       "ipl_team": "Royal Challengers Bengaluru",
       "ipl_team_short": "RCB",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 675
     },
@@ -323,7 +323,7 @@
       "ipl_team": "Gujarat Titans",
       "ipl_team_short": "GT",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 700
     },
@@ -335,7 +335,7 @@
       "ipl_team": "Delhi Capitals",
       "ipl_team_short": "DC",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 380
     },
@@ -347,7 +347,7 @@
       "ipl_team": "Delhi Capitals",
       "ipl_team_short": "DC",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 220
     },
@@ -359,7 +359,7 @@
       "ipl_team": "Punjab Kings",
       "ipl_team_short": "PBKS",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 300
     },
@@ -371,7 +371,7 @@
       "ipl_team": "Sunrisers Hyderabad",
       "ipl_team_short": "SRH",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 180
     },
@@ -383,19 +383,19 @@
       "ipl_team": "Mumbai Indians",
       "ipl_team_short": "MI",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 160
     },
-      "15067": {
-        "name": "Dilshan Madushanka",
-        "cricbuzz_id": "15067",
-        "role": "Bowler",
+    "15067": {
+      "name": "Dilshan Madushanka",
+      "cricbuzz_id": "15067",
+      "role": "Bowler",
       "country": "Overseas",
       "ipl_team": "Sunrisers Hyderabad",
       "ipl_team_short": "SRH",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 130
     },
@@ -407,7 +407,7 @@
       "ipl_team": "Royal Challengers Bengaluru",
       "ipl_team_short": "RCB",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 75
     },
@@ -419,7 +419,7 @@
       "ipl_team": "Rajasthan Royals",
       "ipl_team_short": "RR",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 75
     },
@@ -431,7 +431,7 @@
       "ipl_team": "Chennai Super Kings",
       "ipl_team_short": "CSK",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 30
     },
@@ -443,7 +443,7 @@
       "ipl_team": "Royal Challengers Bengaluru",
       "ipl_team_short": "RCB",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 70
     },
@@ -455,7 +455,7 @@
       "ipl_team": "Punjab Kings",
       "ipl_team_short": "PBKS",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 440
     },
@@ -467,7 +467,7 @@
       "ipl_team": "Kolkata Knight Riders",
       "ipl_team_short": "KKR",
       "fantasy_owners": [
-        "Shyam"
+        "Aishwarya"
       ],
       "price": 160
     },
@@ -832,18 +832,6 @@
       ],
       "price": 825,
       "original_name": "Vaibhav Suryavanshi"
-    },
-    "9715": {
-      "name": "Navdeep Saini",
-      "cricbuzz_id": "9715",
-      "role": "Bowler",
-      "country": "Indian",
-      "ipl_team": "Kolkata Knight Riders",
-      "ipl_team_short": "KKR",
-      "fantasy_owners": [
-        "Mandy"
-      ],
-      "price": 30
     },
     "18637": {
       "name": "Mohd. Arshad Khan",
@@ -1602,9 +1590,7 @@
       "country": "Indian",
       "ipl_team": "Royal Challengers Bengaluru",
       "ipl_team_short": "RCB",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 2200
     },
     "10479": {
@@ -1614,9 +1600,7 @@
       "country": "Overseas",
       "ipl_team": "Royal Challengers Bengaluru",
       "ipl_team_short": "RCB",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 1150,
       "original_name": "Phil Salt"
     },
@@ -1627,9 +1611,7 @@
       "country": "Overseas",
       "ipl_team": "Rajasthan Royals",
       "ipl_team_short": "RR",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 480
     },
     "22616": {
@@ -1639,9 +1621,7 @@
       "country": "Indian",
       "ipl_team": "Royal Challengers Bengaluru",
       "ipl_team_short": "RCB",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 525
     },
     "15452": {
@@ -1651,9 +1631,7 @@
       "country": "Overseas",
       "ipl_team": "Chennai Super Kings",
       "ipl_team_short": "CSK",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 900
     },
     "9693": {
@@ -1663,9 +1641,7 @@
       "country": "Indian",
       "ipl_team": "Gujarat Titans",
       "ipl_team_short": "GT",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 380
     },
     "6349": {
@@ -1675,9 +1651,7 @@
       "country": "Overseas",
       "ipl_team": "Delhi Capitals",
       "ipl_team_short": "DC",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 480
     },
     "8435": {
@@ -1687,9 +1661,7 @@
       "country": "Overseas",
       "ipl_team": "Chennai Super Kings",
       "ipl_team_short": "CSK",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 200
     },
     "10100": {
@@ -1699,9 +1671,7 @@
       "country": "Overseas",
       "ipl_team": "Mumbai Indians",
       "ipl_team_short": "MI",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 380
     },
     "13907": {
@@ -1711,9 +1681,7 @@
       "country": "Indian",
       "ipl_team": "Lucknow Super Giants",
       "ipl_team_short": "LSG",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 400
     },
     "13646": {
@@ -1723,9 +1691,7 @@
       "country": "Overseas",
       "ipl_team": "Royal Challengers Bengaluru",
       "ipl_team_short": "RCB",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 300
     },
     "22561": {
@@ -1735,9 +1701,7 @@
       "country": "Indian",
       "ipl_team": "Punjab Kings",
       "ipl_team_short": "PBKS",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 100,
       "original_name": "Harnoor Singh"
     },
@@ -1748,9 +1712,7 @@
       "country": "Indian",
       "ipl_team": "Chennai Super Kings",
       "ipl_team_short": "CSK",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 200
     },
     "20538": {
@@ -1760,9 +1722,7 @@
       "country": "Overseas",
       "ipl_team": "Chennai Super Kings",
       "ipl_team_short": "CSK",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 625
     },
     "702": {
@@ -1772,9 +1732,7 @@
       "country": "Indian",
       "ipl_team": "Gujarat Titans",
       "ipl_team_short": "GT",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 90
     },
     "14695": {
@@ -1784,9 +1742,7 @@
       "country": "Indian",
       "ipl_team": "Sunrisers Hyderabad",
       "ipl_team_short": "SRH",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 30
     },
     "13497": {
@@ -1796,9 +1752,7 @@
       "country": "Indian",
       "ipl_team": "Delhi Capitals",
       "ipl_team_short": "DC",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 200
     },
     "22566": {
@@ -1808,9 +1762,7 @@
       "country": "Indian",
       "ipl_team": "Kolkata Knight Riders",
       "ipl_team_short": "KKR",
-      "fantasy_owners": [
-        "Harshul"
-      ],
+      "fantasy_owners": [],
       "price": 360
     },
     "8117": {
@@ -1821,7 +1773,7 @@
       "ipl_team": "Mumbai Indians",
       "ipl_team_short": "MI",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 1650
     },
@@ -1833,7 +1785,7 @@
       "ipl_team": "Kolkata Knight Riders",
       "ipl_team_short": "KKR",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 1175
     },
@@ -1845,7 +1797,7 @@
       "ipl_team": "Chennai Super Kings",
       "ipl_team_short": "CSK",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 825
     },
@@ -1857,7 +1809,7 @@
       "ipl_team": "Delhi Capitals",
       "ipl_team_short": "DC",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 675
     },
@@ -1869,7 +1821,7 @@
       "ipl_team": "Lucknow Super Giants",
       "ipl_team_short": "LSG",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 525
     },
@@ -1881,7 +1833,7 @@
       "ipl_team": "Rajasthan Royals",
       "ipl_team_short": "RR",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 1250
     },
@@ -1893,7 +1845,7 @@
       "ipl_team": "Gujarat Titans",
       "ipl_team_short": "GT",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 280,
       "original_name": "Shahrukh Khan"
@@ -1906,7 +1858,7 @@
       "ipl_team": "Chennai Super Kings",
       "ipl_team_short": "CSK",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 1050
     },
@@ -1918,7 +1870,7 @@
       "ipl_team": "Lucknow Super Giants",
       "ipl_team_short": "LSG",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 400
     },
@@ -1930,7 +1882,7 @@
       "ipl_team": "Rajasthan Royals",
       "ipl_team_short": "RR",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 150
     },
@@ -1942,7 +1894,7 @@
       "ipl_team": "Kolkata Knight Riders",
       "ipl_team_short": "KKR",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 110
     },
@@ -1954,7 +1906,7 @@
       "ipl_team": "Sunrisers Hyderabad",
       "ipl_team_short": "SRH",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 75
     },
@@ -1966,7 +1918,7 @@
       "ipl_team": "Mumbai Indians",
       "ipl_team_short": "MI",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 200
     },
@@ -1978,7 +1930,7 @@
       "ipl_team": "Punjab Kings",
       "ipl_team_short": "PBKS",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 90,
       "original_name": "Vyshak Vijaykumar"
@@ -1991,7 +1943,7 @@
       "ipl_team": "Lucknow Super Giants",
       "ipl_team_short": "LSG",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 200
     },
@@ -2003,7 +1955,7 @@
       "ipl_team": "Mumbai Indians",
       "ipl_team_short": "MI",
       "fantasy_owners": [
-        "Anuj"
+        "Dipte"
       ],
       "price": 340
     },
@@ -2015,7 +1967,7 @@
       "ipl_team": "Mumbai Indians",
       "ipl_team_short": "MI",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 1350
     },
@@ -2027,7 +1979,7 @@
       "ipl_team": "Mumbai Indians",
       "ipl_team_short": "MI",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 1375,
       "original_name": "Surya Kumar Yadav"
@@ -2040,7 +1992,7 @@
       "ipl_team": "Royal Challengers Bengaluru",
       "ipl_team_short": "RCB",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 525
     },
@@ -2052,7 +2004,7 @@
       "ipl_team": "Sunrisers Hyderabad",
       "ipl_team_short": "SRH",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 775
     },
@@ -2064,7 +2016,7 @@
       "ipl_team": "Sunrisers Hyderabad",
       "ipl_team_short": "SRH",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 500
     },
@@ -2076,7 +2028,7 @@
       "ipl_team": "Kolkata Knight Riders",
       "ipl_team_short": "KKR",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 1175
     },
@@ -2088,7 +2040,7 @@
       "ipl_team": "Gujarat Titans",
       "ipl_team_short": "GT",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 500
     },
@@ -2100,7 +2052,7 @@
       "ipl_team": "Gujarat Titans",
       "ipl_team_short": "GT",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 850
     },
@@ -2112,7 +2064,7 @@
       "ipl_team": "Kolkata Knight Riders",
       "ipl_team_short": "KKR",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 300
     },
@@ -2124,7 +2076,7 @@
       "ipl_team": "Gujarat Titans",
       "ipl_team_short": "GT",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 30
     },
@@ -2136,7 +2088,7 @@
       "ipl_team": "Mumbai Indians",
       "ipl_team_short": "MI",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 30
     },
@@ -2148,7 +2100,7 @@
       "ipl_team": "Mumbai Indians",
       "ipl_team_short": "MI",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 60
     },
@@ -2160,7 +2112,7 @@
       "ipl_team": "Gujarat Titans",
       "ipl_team_short": "GT",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 75
     },
@@ -2172,7 +2124,7 @@
       "ipl_team": "Mumbai Indians",
       "ipl_team_short": "MI",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 130,
       "original_name": "Allah Ghazanfar"
@@ -2185,7 +2137,7 @@
       "ipl_team": "Gujarat Titans",
       "ipl_team_short": "GT",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 700,
       "original_name": "R. Sai Kishore"
@@ -2198,7 +2150,7 @@
       "ipl_team": "Mumbai Indians",
       "ipl_team_short": "MI",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 30,
       "original_name": "Raj Angad Bawa"
@@ -2211,7 +2163,7 @@
       "ipl_team": "Royal Challengers Bengaluru",
       "ipl_team_short": "RCB",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 500
     },
@@ -2223,7 +2175,7 @@
       "ipl_team": "Chennai Super Kings",
       "ipl_team_short": "CSK",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 30
     },
@@ -2235,7 +2187,7 @@
       "ipl_team": "Punjab Kings",
       "ipl_team_short": "PBKS",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 30
     },
@@ -2247,7 +2199,7 @@
       "ipl_team": "Lucknow Super Giants",
       "ipl_team_short": "LSG",
       "fantasy_owners": [
-        "Sachit"
+        "Tare"
       ],
       "price": 30,
       "original_name": "Arjun Tendulkar"
@@ -2444,6 +2396,18 @@
         "Yash"
       ],
       "price": 220
+    },
+    "manual-saurabh-dubey": {
+      "name": "Saurabh Dubey",
+      "cricbuzz_id": "",
+      "role": "Bowler",
+      "country": "Indian",
+      "ipl_team": "",
+      "ipl_team_short": "",
+      "fantasy_owners": [
+        "Mandy"
+      ],
+      "price": 30
     }
   }
 }

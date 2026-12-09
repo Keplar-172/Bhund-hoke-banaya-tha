@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% import "_gully.html" as gx %}
+
+{% block title %}Feed · {{ league.name }} · Gully XI{% endblock %}
+
+{% macro who(key, name) -%}
+{%- if key.startswith('user:') and by_user.get(key[5:]|int) -%}
+  {%- set owner, person = by_user[key[5:]|int] -%}
+  <a href="/people/{{ person.user_id }}" class="gx-feed__avatar">{{ gx.avatar(person, "sm", label=False) }}</a>
+  <span class="gx-feed__who"><a href="/people/{{ person.user_id }}" class="gx-teamlink"><strong>{{ person.display }}</strong></a>
+    <a href="{{ league.dashboard_prefix }}/team/{{ owner|urlencode }}" class="gx-teamlink gx-muted">{{ team_name(league.id, owner) }}</a></span>
+{%- elif key == 'system' -%}
+  <span class="gx-feed__avatar"><span class="gx-avatar gx-avatar--sm gx-feed__sys" aria-hidden="true">XI</span></span>
+  <span class="gx-feed__who"><strong>Gully XI</strong> <span class="gx-muted">automatic update</span></span>
+{%- elif key == 'admin' -%}
+  <span class="gx-feed__avatar"><span class="gx-avatar gx-avatar--sm" style="background: var(--ink); color: var(--wall)" aria-hidden="true">A</span></span>
+  <span class="gx-feed__who"><strong>Admin</strong></span>
+{%- else -%}
+  <span class="gx-feed__avatar"><span class="gx-avatar gx-avatar--sm" aria-hidden="true">?</span></span>
+  <span class="gx-feed__who"><strong>{{ name }}</strong></span>
+{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+<div class="gx-pagehead">
+  <div>
+    <h1 class="gx-h1">Feed</h1>
+    <p class="gx-lede">{{ league.name }}: banter, results and every trade.</p>
+  </div>
+</div>
+
+{% if err %}<div class="gx-alert gx-alert--error" role="alert">{{ err }}</div>{% endif %}
+
+{% if can_write %}
+<form method="post" action="{{ league.dashboard_prefix }}/feed/post" class="gx-card gx-stack" style="gap: 10px; margin-bottom: var(--s4)">
+  <label class="gx-field" for="feed-body">Say something to the league</label>
+  <textarea class="gx-input" id="feed-body" name="body" rows="3" maxlength="{{ max_post }}" required placeholder="Roast someone, call a trade, predict the final…" style="min-height: 84px"></textarea>
+  <div class="gx-actions" style="justify-content: space-between; align-items: center">
+    <span class="gx-muted" style="font-size: 13px" id="feed-count">0 / {{ max_post }}</span>
+    <span class="gx-actions" style="align-items: center">
+      {% if user.is_admin %}
+      <label class="gx-check" style="min-height: 0"><input type="checkbox" name="announce"><span>Announcement</span></label>
+      <label class="gx-check" style="min-height: 0"><input type="checkbox" name="pin"><span>Pin it</span></label>
+      {% endif %}
+      <button type="submit" class="gx-btn gx-btn--ink">Post</button>
+    </span>
+  </div>
+</form>
+{% else %}
+<p class="gx-muted">You're reading as a viewer. Team owners post from their own login.</p>
+{% endif %}
+
+<nav class="gx-tabs" aria-label="Show" style="margin-bottom: var(--s3)">
+  {% for k, label in [('all', 'Everything'), ('people', 'Posts'), ('updates', 'Updates')] %}
+  <a href="{{ league.dashboard_prefix }}/feed{{ '' if k == 'all' else '?tab=' ~ k }}" {% if tab == k %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% if not items %}
+<div class="gx-card gx-empty"><strong>Nothing here yet</strong>{% if can_write %}Be the first to post.{% else %}Posts and updates appear here.{% endif %}</div>
+{% endif %}
+
+<ol class="gx-feed">
+{% for p in items %}
+  <li class="gx-card gx-feed__post{% if p.kind != 'post' %} gx-feed__post--{{ p.kind }}{% endif %}" id="post-{{ p.id }}" data-id="{{ p.id }}">
+    <header class="gx-feed__head">
+      {{ who(p.author_key, p.author_name) }}
+      <span class="gx-feed__meta">
+        {% if p.pinned %}<span class="gx-pill gx-pill--ok">Pinned</span>{% endif %}
+        {% if p.kind == 'announcement' %}<span class="gx-pill">Announcement</span>{% endif %}
+        <time data-t="{{ p.created_at.isoformat() }}">{{ p.created_at.strftime('%d %b %H:%M') }}</time>
+      </span>
+    </header>
+    <p class="gx-feed__body">{{ p.body }}</p>
+    {% if p.link %}<p style="margin: 6px 0 0"><a href="{{ p.link }}">See details</a></p>{% endif %}
+
+    <div class="gx-feed__reacts" role="group" aria-label="Reactions">
+      {% for r in p.reactions %}
+      <form method="post" action="{{ league.dashboard_prefix }}/feed/{{ p.id }}/react" class="gx-react-form">
+        <input type="hidden" name="emoji" value="{{ r.emoji }}">
+        <button type="submit" class="gx-react{% if r.mine %} gx-react--on{% endif %}" {% if not can_write %}disabled{% endif %} aria-pressed="{{ 'true' if r.mine else 'false' }}" aria-label="{{ r.emoji }} {{ r.count }}">{{ r.emoji }}<span>{{ r.count if r.count else '' }}</span></button>
+      </form>
+      {% endfor %}
+    </div>
+
+    <details class="gx-feed__comments" {% if p.comments %}open{% endif %}>
+      <summary>{{ p.comments|length }} comment{{ '' if p.comments|length == 1 else 's' }}</summary>
+      {% for c in p.comments %}
+      <div class="gx-feed__comment">
+        {{ who(c.author_key, c.author_name) }}
+        <p class="gx-feed__body" style="margin: 4px 0 0">{{ c.body }}</p>
+        <span class="gx-feed__meta"><time data-t="{{ c.created_at.isoformat() }}">{{ c.created_at.strftime('%d %b %H:%M') }}</time>
+          {% if user.is_admin or c.author_key == me_key %}
+          <form method="post" action="{{ league.dashboard_prefix }}/feed/comment/{{ c.id }}/delete" style="display: inline" onsubmit="return confirm('Delete this comment?')"><button class="gx-linkbtn">Delete</button></form>
+          {% endif %}</span>
+      </div>
+      {% endfor %}
+      {% if can_write %}
+      <form method="post" action="{{ league.dashboard_prefix }}/feed/{{ p.id }}/comment" class="gx-actions" style="margin-top: 8px; align-items: center">
+        <input class="gx-input" name="body" maxlength="{{ max_comment }}" required placeholder="Write a comment" style="flex: 1; min-width: 160px" aria-label="Comment">
+        <button class="gx-btn gx-btn--sm" type="submit">Reply</button>
+      </form>
+      {% endif %}
+    </details>
+
+    <footer class="gx-feed__foot">
+      <a class="gx-linkbtn" target="_blank" rel="noopener" data-wa="{{ p.body[:300] }}">Share on WhatsApp</a>
+      {% if user.is_admin %}
+      <form method="post" action="{{ league.dashboard_prefix }}/feed/{{ p.id }}/pin" style="display: inline"><button class="gx-linkbtn">{{ 'Unpin' if p.pinned else 'Pin' }}</button></form>
+      {% endif %}
+      {% if user.is_admin or (p.author_key == me_key and p.author_key != 'system') %}
+      <form method="post" action="{{ league.dashboard_prefix }}/feed/{{ p.id }}/delete" style="display: inline" onsubmit="return confirm('Delete this post?')"><button class="gx-linkbtn">Delete</button></form>
+      {% endif %}
+    </footer>
+  </li>
+{% endfor %}
+</ol>
+{% if older %}<p style="text-align: center"><a class="gx-btn gx-btn--sm" href="{{ league.dashboard_prefix }}/feed?{{ 'tab=' ~ tab ~ '&' if tab != 'all' else '' }}before={{ older }}">Older posts</a></p>{% endif %}
+
+<script>
+(function () {
+  document.querySelectorAll('time[data-t]').forEach(el => {
+    el.textContent = new Date(el.dataset.t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  });
+  const url = location.origin + '{{ league.dashboard_prefix }}/feed';
+  document.querySelectorAll('[data-wa]').forEach(a => { a.href = 'https://wa.me/?text=' + encodeURIComponent(a.dataset.wa + '\n\n' + url); });
+  const ta = document.getElementById('feed-body'), cnt = document.getElementById('feed-count');
+  if (ta) ta.addEventListener('input', () => { cnt.textContent = ta.value.length + ' / {{ max_post }}'; });
+  // reactions without a page reload
+  document.querySelectorAll('.gx-react-form').forEach(f => f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await fetch(f.action, { method: 'POST', body: new FormData(f), headers: { 'X-Requested-With': 'fetch' } });
+    if (!r.ok) { f.submit(); return; }
+    const d = await r.json();
+    const group = f.parentElement;
+    d.reactions.forEach((x, i) => {
+      const b = group.children[i].querySelector('button');
+      b.classList.toggle('gx-react--on', x.mine); b.setAttribute('aria-pressed', x.mine);
+      b.querySelector('span').textContent = x.count || '';
+    });
+  }));
+  // remember what this phone has seen, for the "new" dot in the menu
+  try { const ids = [...document.querySelectorAll('.gx-feed__post')].map(x => +x.dataset.id); if (ids.length) localStorage.setItem('gx-feed-seen-{{ league.id }}', Math.max(...ids, +(localStorage.getItem('gx-feed-seen-{{ league.id }}') || 0))); } catch (e) {}
+})();
+</script>
+{% endblock %}

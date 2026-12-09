@@ -82,7 +82,14 @@
     <p class="gx-muted" style="margin: 8px 0 0; font-size: 14px">{{ cvc[1] }}</p>
     {% endif %}
     {% endif %}
-    <p class="gx-muted" style="margin: 4px 0 0">{{ team.squad|length }} players{% if team.spent %}, bought for {{ gx.pts(team.spent) }}{% if team.budget %} of {{ gx.pts(team.budget) }}{% endif %}{% endif %}. Most points first.</p>
+    <p class="gx-muted" style="margin: 4px 0 0">{{ team.squad|length }} players{% if team.spent %}, book value ₹{{ crores(team.spent) }}{% endif %}{% if team.purse is not none %}. Purse ₹{{ crores(team.purse) }}{% endif %}. Most points first.</p>
+    {% if is_me or user.is_admin %}
+    {% set bad = team.squad_check|rejectattr('ok')|list %}
+    <div class="gx-alert {{ 'gx-alert--ok' if not bad else 'gx-alert--warn' }}" style="margin: 10px 0 0; font-size: 14px">
+      {% if not bad %}Squad meets all the requirements.{% else %}<strong>Squad check:</strong>
+      {% for r in bad %}<span style="display: block">{{ r.message }}{% if not r.always %} (by the final lock){% endif %}</span>{% endfor %}{% endif %}
+    </div>
+    {% endif %}
     <div class="gx-scroll">
     <table class="gx-table" style="margin-top: 8px">
       <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col" class="gx-r">Played</th><th scope="col" class="gx-r">Avg</th><th scope="col" class="gx-r">Points</th></tr></thead>
@@ -91,7 +98,9 @@
         <tr>
           <th scope="row" style="font-weight: 600; color: var(--ink); font-size: 15px">{{ p.name }}
             {% if p.is_captain %}<span class="gx-cap" title="Captain">C</span>{% elif p.is_vice_captain %}<span class="gx-vc" title="Vice-captain">VC</span>{% endif %}
-            {% if p.team_short %}<br><span class="gx-muted" style="font-weight: 400">{{ p.team_short }}{% if p.price %}, {{ gx.pts(p.price) }}{% endif %}</span>{% elif p.price %}<br><span class="gx-muted" style="font-weight: 400">{{ gx.pts(p.price) }}</span>{% endif %}
+            {% if p.acquired_in_trade %}<span class="gx-pill" title="Acquired in trade #{{ p.acquired_in_trade }}; stays with this team for the season">Traded in</span>{% endif %}
+            {% if p.pair %}<br><span class="gx-muted" style="font-weight: 400; font-size: 13px">Replacement pair with {{ p.pair }}; decided at retention</span>{% endif %}
+            {% if p.team_short or p.price %}<br><span class="gx-muted" style="font-weight: 400">{{ p.team_short }}{% if p.team_short and p.price %}, {% endif %}{% if p.price %}₹{{ crores(p.price) }}{% endif %}</span>{% endif %}
           </th>
           <td><span class="gx-role gx-role--{{ p.role|lower|replace('-', '')|replace(' ', '') }}">{{ {'Batsman': 'Batter', 'Bowler': 'Bowler', 'Allrounder': 'All-rounder', 'Wicketkeeper': 'Keeper'}.get(p.role, p.role) }}</span></td>
           <td class="gx-r">{{ p.played }}</td>

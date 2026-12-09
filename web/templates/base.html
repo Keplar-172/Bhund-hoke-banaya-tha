@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
     {% block legacy_css %}{% endblock %}
     {# Bump ?v= whenever gully.css changes so browsers fetch the new file #}
-    <link rel="stylesheet" href="/static/gully.css?v=2026-11-24j">
+    <link rel="stylesheet" href="/static/gully.css?v=2026-12-09a">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
     <script src="/static/theme-toggle.js"></script>
@@ -30,6 +30,7 @@
             <nav class="gx-topnav" aria-label="Main">
                 <a href="{{ league.dashboard_prefix }}" {% if page == 'home' %}aria-current="page"{% endif %}>Leaderboard</a>
                 <a href="{{ league.dashboard_prefix }}/history" {% if page == 'history' %}aria-current="page"{% endif %}>History</a>
+                <a href="{{ league.dashboard_prefix }}/feed" {% if page == 'feed' %}aria-current="page"{% endif %}>Feed<span class="gx-newdot" data-feed-dot hidden></span></a>
                 <a href="{{ league.dashboard_prefix }}/master" {% if page == 'master' %}aria-current="page"{% endif %}>Master sheet</a>
                 <a href="{{ league.dashboard_prefix }}/analytics" {% if page == 'analytics' %}aria-current="page"{% endif %}>Analytics</a>
                 {% if market_visible(league) or user.is_admin %}<a href="{{ league.dashboard_prefix }}/market" {% if page == 'market' %}aria-current="page"{% endif %}>Market{% set np = market_pending(league, user.teams.get(league.id) if user.teams is defined else None) %}{% if np %}<span class="gx-badge" aria-label="{{ np }} offers for you">{{ np }}</span>{% endif %}</a>{% endif %}
@@ -48,7 +49,9 @@
                         {% for t in all_tournaments() %}
                         <a href="{{ t.dashboard_prefix }}" {% if league and t.id == league.id %}aria-current="true"{% endif %}>{{ t.name }} <small>{{ t.status_label }}</small></a>
                         {% endfor %}
+                        {% if league %}<a href="{{ league.dashboard_prefix }}/analytics">Analytics</a>{% endif %}
                         {% if league and (market_visible(league) or user.is_admin) %}<a href="{{ league.dashboard_prefix }}/market">Market (trading)</a>{% endif %}
+                        {% if league and (retention_stage(league) != 'off' or user.is_admin) %}<a href="{{ league.dashboard_prefix }}/retention">Retention</a>{% endif %}
                         <a href="/?all=1">All leagues</a>
                         {% if user.is_admin and league %}<a href="{{ league.dashboard_prefix }}/admin">Scoring admin</a>{% endif %}
                         {% if user.is_admin %}<a href="/admin/people">People and join links</a>{% endif %}
@@ -67,6 +70,9 @@
     </header>
 
     <main class="gx-main">
+        {% if user and league and page != 'retention' and retention_pending(league, user.teams.get(league.id) if user.teams is defined else None) %}
+        <a class="gx-marketbar" href="{{ league.dashboard_prefix }}/retention"><span>Retention is open and you haven't submitted. If you don't, your whole squad is released.</span><span aria-hidden="true">Choose now</span></a>
+        {% endif %}
         {% if user and league and page != 'market' and market_stage(league) in ('scheduled', 'live') %}
         {% set np = market_pending(league, user.teams.get(league.id) if user.teams is defined else None) %}
         <a class="gx-marketbar" href="{{ league.dashboard_prefix }}/market">
@@ -89,8 +95,8 @@
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>History</a>
         <a href="{{ league.dashboard_prefix }}/master" {% if page == 'master' %}aria-current="page"{% endif %}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Master sheet</a>
-        <a href="{{ league.dashboard_prefix }}/analytics" {% if page == 'analytics' %}aria-current="page"{% endif %}>
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Analytics</a>
+        <a href="{{ league.dashboard_prefix }}/feed" {% if page == 'feed' %}aria-current="page"{% endif %}>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Feed<span class="gx-newdot" data-feed-dot hidden></span></a>
         {% if my_team %}
         <a href="{{ league.dashboard_prefix }}/team/{{ my_team|urlencode }}" {% if page == 'team' %}aria-current="page"{% endif %}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>My team</a>
@@ -103,5 +109,16 @@
             document.querySelectorAll('.gx-switch[open], .gx-dl[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); });
         });
     </script>
+{% if user and league %}
+<script>
+(function () {
+  try {
+    const latest = {{ feed_latest(league) }};
+    const seen = +(localStorage.getItem('gx-feed-seen-{{ league.id }}') || 0);
+    if (latest > seen) document.querySelectorAll('[data-feed-dot]').forEach(d => d.hidden = false);
+  } catch (e) {}
+})();
+</script>
+{% endif %}
 </body>
 </html>

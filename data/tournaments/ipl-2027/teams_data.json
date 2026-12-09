@@ -2,7 +2,7 @@
   "teams": {
     "Sanket": {
       "owner": "Sanket",
-      "budget": 9000,
+      "budget": 10000,
       "captain": "Ishan Kishan",
       "vice_captain": "Shubman Gill",
       "players": [
@@ -149,11 +149,12 @@
           "original_name": "Rasikh Dar",
           "cricbuzz_id": "14274"
         }
-      ]
+      ],
+      "purse": 1045
     },
-    "Shyam": {
-      "owner": "Shyam",
-      "budget": 9000,
+    "Aishwarya": {
+      "owner": "Aishwarya",
+      "budget": 10000,
       "captain": "Nicholas Pooran",
       "vice_captain": "Priyansh Arya",
       "players": [
@@ -242,11 +243,16 @@
           "cricbuzz_id": "13748"
         },
         {
-            "name": "Dilshan Madushanka",
-            "role": "Bowler",
+          "name": "Dilshan Madushanka",
+          "role": "Bowler",
           "country": "Overseas",
           "price": 130,
-            "cricbuzz_id": "15067"
+          "cricbuzz_id": "15067",
+          "pair": {
+            "name": "Brydon Carse",
+            "role": "Allrounder",
+            "country": "Overseas"
+          }
         },
         {
           "name": "Nuwan Thushara",
@@ -290,11 +296,12 @@
           "price": 160,
           "cricbuzz_id": "12344"
         }
-      ]
+      ],
+      "purse": 1005
     },
     "Priyanka": {
       "owner": "Priyanka",
-      "budget": 9000,
+      "budget": 10000,
       "captain": "Sanju Samson",
       "vice_captain": "Arshdeep Singh",
       "players": [
@@ -317,7 +324,12 @@
           "role": "Allrounder",
           "country": "Overseas",
           "price": 700,
-          "cricbuzz_id": "8422"
+          "cricbuzz_id": "8422",
+          "pair": {
+            "name": "Sam Curran",
+            "role": "Allrounder",
+            "country": "Overseas"
+          }
         },
         {
           "name": "Marcus Stoinis",
@@ -410,11 +422,12 @@
           "price": 160,
           "cricbuzz_id": "14598"
         }
-      ]
+      ],
+      "purse": 1040
     },
     "Mandy": {
       "owner": "Mandy",
-      "budget": 9000,
+      "budget": 10000,
       "captain": "Hardik Pandya",
       "vice_captain": "Vaibhav Suryavanshi",
       "players": [
@@ -519,13 +532,6 @@
           "cricbuzz_id": "51791"
         },
         {
-          "name": "Navdeep Saini",
-          "role": "Bowler",
-          "country": "Indian",
-          "price": 30,
-          "cricbuzz_id": "9715"
-        },
-        {
           "name": "Mohd. Arshad Khan",
           "role": "Allrounder",
           "country": "Indian",
@@ -553,12 +559,20 @@
           "country": "Indian",
           "price": 180,
           "cricbuzz_id": "15716"
+        },
+        {
+          "name": "Saurabh Dubey",
+          "role": "Bowler",
+          "country": "Indian",
+          "price": 30,
+          "cricbuzz_id": ""
         }
-      ]
+      ],
+      "purse": 1005
     },
     "Aniket": {
       "owner": "Aniket",
-      "budget": 9000,
+      "budget": 10000,
       "captain": "KL Rahul",
       "vice_captain": "Abhishek Sharma",
       "players": [
@@ -638,7 +652,12 @@
           "role": "Bowler",
           "country": "Overseas",
           "price": 220,
-          "cricbuzz_id": "8512"
+          "cricbuzz_id": "8512",
+          "pair": {
+            "name": "Nathan Ellis",
+            "role": "Bowler",
+            "country": "Overseas"
+          }
         },
         {
           "name": "Salil Arora",
@@ -704,11 +723,12 @@
           "price": 60,
           "cricbuzz_id": "19328"
         }
-      ]
+      ],
+      "purse": 1000
     },
     "Varun": {
       "owner": "Varun",
-      "budget": 9000,
+      "budget": 10000,
       "captain": "Ravindra Jadeja",
       "vice_captain": "Shivam Dube",
       "players": [
@@ -855,11 +875,12 @@
           "original_name": "Pravin Dubey",
           "cricbuzz_id": "10484"
         }
-      ]
+      ],
+      "purse": 1105
     },
     "Swapnil": {
       "owner": "Swapnil",
-      "budget": 9000,
+      "budget": 10000,
       "captain": "Jos Buttler",
       "vice_captain": "Rishabh Pant",
       "players": [
@@ -989,147 +1010,12 @@
           "price": 50,
           "cricbuzz_id": "15927"
         }
-      ]
+      ],
+      "purse": 1060
     },
-    "Harshul": {
-      "owner": "Harshul",
-      "budget": 9000,
-      "captain": "Virat Kohli",
-      "vice_captain": "Noor Ahmad",
-      "players": [
-        {
-          "name": "Virat Kohli",
-          "role": "Batsman",
-          "country": "Indian",
-          "price": 2200,
-          "cricbuzz_id": "1413"
-        },
-        {
-          "name": "Philip Salt",
-          "role": "Wicketkeeper",
-          "country": "Overseas",
-          "price": 1150,
-          "original_name": "Phil Salt",
-          "cricbuzz_id": "10479"
-        },
-        {
-          "name": "Adam Milne",
-          "role": "Bowler",
-          "country": "Overseas",
-          "price": 480,
-          "cricbuzz_id": "7625"
-        },
-        {
-          "name": "Vicky Ostwal",
-          "role": "Bowler",
-          "country": "Indian",
-          "price": 525,
-          "cricbuzz_id": "22616"
-        },
-        {
-          "name": "Noor Ahmad",
-          "role": "Bowler",
-          "country": "Overseas",
-          "price": 900,
-          "cricbuzz_id": "15452"
-        },
-        {
-          "name": "Rahul Tewatia",
-          "role": "Bowler",
-          "country": "Indian",
-          "price": 380,
-          "cricbuzz_id": "9693"
-        },
-        {
-          "name": "David Miller",
-          "role": "Batsman",
-          "country": "Overseas",
-          "price": 480,
-          "cricbuzz_id": "6349"
-        },
-        {
-          "name": "Akeal Hosein",
-          "role": "Bowler",
-          "country": "Overseas",
-          "price": 200,
-          "cricbuzz_id": "8435"
-        },
-        {
-          "name": "Mitchell Santner",
-          "role": "Allrounder",
-          "country": "Overseas",
-          "price": 380,
-          "cricbuzz_id": "10100"
-        },
-        {
-          "name": "Ayush Badoni",
-          "role": "Allrounder",
-          "country": "Indian",
-          "price": 400,
-          "cricbuzz_id": "13907"
-        },
-        {
-          "name": "Romario Shepherd",
-          "role": "Allrounder",
-          "country": "Overseas",
-          "price": 300,
-          "cricbuzz_id": "13646"
-        },
-        {
-          "name": "Harnoor Pannu",
-          "role": "Batsman",
-          "country": "Indian",
-          "price": 100,
-          "original_name": "Harnoor Singh",
-          "cricbuzz_id": "22561"
-        },
-        {
-          "name": "Rahul Chahar",
-          "role": "Bowler",
-          "country": "Indian",
-          "price": 200,
-          "cricbuzz_id": "12087"
-        },
-        {
-          "name": "Dewald Brevis",
-          "role": "Batsman",
-          "country": "Overseas",
-          "price": 625,
-          "cricbuzz_id": "20538"
-        },
-        {
-          "name": "Ishant Sharma",
-          "role": "Bowler",
-          "country": "Indian",
-          "price": 90,
-          "cricbuzz_id": "702"
-        },
-        {
-          "name": "Harsh Dubey",
-          "role": "Allrounder",
-          "country": "Indian",
-          "price": 30,
-          "cricbuzz_id": "14695"
-        },
-        {
-          "name": "Ashutosh Sharma",
-          "role": "Allrounder",
-          "country": "Indian",
-          "price": 200,
-          "cricbuzz_id": "13497"
-        },
-        {
-          "name": "Angkrish Raghuvanshi",
-          "role": "Batsman",
-          "country": "Indian",
-          "price": 360,
-          "cricbuzz_id": "22566"
-        }
-      ]
-    },
-    "Anuj": {
-      "owner": "Anuj",
-      "budget": 9000,
+    "Dipte": {
+      "owner": "Dipte",
+      "budget": 10000,
       "captain": "Ruturaj Gaikwad",
       "vice_captain": "Yashasvi Jaiswal",
       "players": [
@@ -1145,7 +1031,12 @@
           "role": "Bowler",
           "country": "Overseas",
           "price": 1175,
-          "cricbuzz_id": "13316"
+          "cricbuzz_id": "13316",
+          "pair": {
+            "name": "Harshit Rana",
+            "role": "Bowler",
+            "country": "Indian"
+          }
         },
         {
           "name": "Khaleel Ahmed",
@@ -1247,11 +1138,12 @@
           "price": 340,
           "cricbuzz_id": "36139"
         }
-      ]
+      ],
+      "purse": 1005
     },
-    "Sachit": {
-      "owner": "Sachit",
-      "budget": 9000,
+    "Tare": {
+      "owner": "Tare",
+      "budget": 10000,
       "captain": "Sai Sudharsan",
       "vice_captain": "Sunil Narine",
       "players": [
@@ -1400,11 +1292,12 @@
           "original_name": "Arjun Tendulkar",
           "cricbuzz_id": 13747
         }
-      ]
+      ],
+      "purse": 1005
     },
     "Yash": {
       "owner": "Yash",
-      "budget": 9000,
+      "budget": 10000,
       "captain": "Shreyas Iyer",
       "vice_captain": "Jasprit Bumrah",
       "players": [
@@ -1521,7 +1414,8 @@
           "price": 220,
           "cricbuzz_id": "14700"
         }
-      ]
+      ],
+      "purse": 1010
     }
   }
 }
