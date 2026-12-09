@@ -29,7 +29,7 @@ Decisions: trades go through instantly, and the admin can reverse within 24 hour
 
 ## J. IPL 2027 season (rules from the documents sent to owners on 9 Dec: IPL-2027-Season-Plan-Detailed.pdf, IPL_2026_Fantasy_Auction_Roster_Updated.pdf)
 Participants (10): Mandy, Sanket, Aishwarya (was "Shyam"), Priyanka, Aniket, Varun, Swapnil, Dipte (was "Anuj"), Tare (was "Sachit"), Yash. Harshul dropped. Entry fee 4.5k; prizes 20k / 12k / 7.5k / last 0.5k.
-Dates: prep until 5 Dec; trading window 1 from 6 Dec to 16 Jan 23:59:59 IST; retention deadline 17 Jan 23:59:59 (not submitting releases the whole squad); mini auction in Feb; trading window 2 until about a week before the IPL; captains lock a week before the first match.
+Dates: prep until 5 Dec; trading window 1 from 6 Dec to **25 Jan** 23:59:59 IST (extended, decided 10 Dec; was 16 Jan); retention deadline 17 Jan 23:59:59 (not submitting releases the whole squad). Trading continues after retention: apply retention promptly on 18 Jan (pause the market for that minute); trades after the deadline are fine because traded-in players are forced-retained and stale offers fail safely; mini auction in Feb; trading window 2 until about a week before the IPL; captains lock a week before the first match.
 Money: purse = cash = 100 cr minus book value (10 cr top-up included); it changes only with trade cash, releases (+book value), auction buys and top-ups. A player's book value travels with him in trades; an auction price resets it.
 Trades: at least 1 player each time (no cash-only trades), no limit on the number of trades, 24h fair-play reversal (if the admin is a party, three neutral owners decide), max squad 20 at all times, overseas ≤ 6 only at the final lock (decided 9 Dec). Players acquired in a trade stay with the new team for the season (no re-trade, no release). Replacement pairs can't be traded until retention.
 Replacement pairs: Aishwarya Carse/Madushanka; Priyanka Curran/Shanaka; Aniket Ellis/Overton; Dipte Harshit Rana/Muzarabani. Options: both (book value paid again), original, replacement, or release (refund once).
@@ -42,9 +42,96 @@ Injuries: before the season, pick an unsold player or the official replacement (
 - J3 Squad-requirements checker (team page, trade preview, admin squad check). ✅ Built 9 Dec.
 - J4 Retention and release (deadline, default full release, forced retains, pair options, apply → pool). ✅ Built 9 Dec.
 - J5 Feed: posts, reactions, comments; automatic posts for matches, trades, retention, team names and windows. ✅ Built 9 Dec.
-- J6 Mini auction engine (pool from retention plus imported signings; bids, timer, max bid). Next.
+- J6 Mini auction: run offline/in person, with an admin console and an owner live view. See section L (draft, under discussion). Next.
 - J7 Injury-replacement admin tool; orange/purple cap and manual bonus adjustments. Later.
 - J8 To confirm: Saurabh Dubey's IPL team and Cricbuzz ID; Cricbuzz IDs for Carse, Curran, Ellis and Harshit Rana.
+
+## K. Match awards (agreed 10 Dec)
+Goal: give owners a reason to open the site after (and before) every match. Awards are computed from data we already have at scoring time (team points, player points, who played, captains, table positions), so they cost no API calls. They work for any tournament (WPL, IPL).
+
+**Automatic awards after every match:**
+- Core: 👑 Gully King (top score), 🦆 Sitting Duck (0 or less), 📣 Cheerleader (no player played), 🥄 Wooden Spoon (lowest, when not 0), 📸 Photo Finish (top two within 5 points, both get it), 🚀 Rocket (biggest climb in the table), 🪂 Free Fall (biggest drop), 🆕 New Leader (took first place).
+- Captain: 🧢 Captain Fantastic (best-scoring captain), 🤦 Wrong Captain (captain ≤ 0 while another of their players scored 50+).
+- Players: 💪 One-Man Army (one player > half the team's points), 🤝 Team Effort (most players with 25+), 🦆🦆 Duck Magnet (most ducks).
+- Streaks: 🎩 Hat-trick (won 3 in a row), 🧊 Ice Cold (bottom 3 three matches running), 📈 Mr Consistent (top 3 five matches running).
+- Trades: 😬 Buyer's Remorse (a traded-in player scored 0), 💸 Sold Too Soon (a traded-away player scored 75+ for his new team).
+- Selection: 5–6 awards per match; Gully King always; rare ones (Cheerleader, Wrong Captain, streaks) always make the cut; at most 2 per owner. Thresholds and the list are admin-editable, so the group can add inside-joke awards.
+
+**Awards people give:**
+- Winner's pick: the Gully King gives one owner a fun badge (🤡 Clown of the Match, 🐐 Bakra, 🧂 Salt Shaker, 🫡 Respect, 🍵 Chai Break, or "Other": type their own title, length-limited, admin can delete) plus an optional one-line roast, until the next match starts. Posted to the Feed.
+- Predict the King: before each match, owners guess the top team; correct picks earn 🔮 Oracle points, with a season prediction table. Picks lock at match start.
+- Banter King (weekly, automatic): the Feed post with the most reactions that week.
+- Season vote at the end: Best Trade, Worst Trade, Best Roast, Most Dramatic Owner, into the trophy cabinet.
+
+**Where they show:**
+- Feed: one "Match N awards" card post per match (reasons included, e.g. "Klaasen 0 as captain, Pooran 80 on the bench"), with reactions, comments and a WhatsApp share button.
+- Feed side panel on desktop (Last match awards, Trophy race, Predict the King); a swipe strip at the top of the Feed on phones.
+- Leaderboard: last match's badges as small emoji next to team names.
+- Team page and profile: trophy cabinet with counts (👑 ×6, 🦆 ×3).
+- Match details page: awards row at the top.
+- Later: an image share card for WhatsApp.
+
+**Build steps:**
+- K1 Awards engine (awards.py): compute and store per match (DB table) when a match is scored; recompute on rescore without duplicates; backfill IPL 2026 / WWC 2026 for testing. M/L
+- K2 Feed awards card + post hook (alongside feed.match_scored). M
+- K3 Feed side panel / phone strip, leaderboard badges, trophy cabinet, match page row. M
+- K4 Winner's pick (deadline = next match start, feed post). M
+- K5 Predict the King + Oracle table. M
+- K6 Banter King (weekly) and season vote. S/M
+- K7 Admin: edit award list, names, thresholds, on/off per tournament. S/M
+
+Decided 10 Dec: tone is fine (Wooden Spoon, Clown OK). Winner's pick offers the fixed badges plus an "Other" option to type their own badge title. Build after the mini auction (J6), ready for the IPL.
+
+## L. Mini auction: offline, admin-run (discussion 10 Dec, draft)
+Bidding happens in person or on a call. The site is the scoreboard and the record; **only the admin closes a player (SOLD/UNSOLD)**. Agreed 10 Dec: all 13 suggestions below are in.
+
+**Who enters bids (decided 10 Dec):** owners tap a Bid button on their phone, *and* the admin can enter a bid for any team (for spoken bids or someone whose internet drops). This saves the admin typing every bid.
+- The Bid button always says the next amount ("Bid 2.60 cr" = current + increment). The server accepts the first bid at that amount; a late tap gets "Already bid by Mandy". You can't outbid yourself. Max-bid guard blocks bids a team can't afford.
+- Admin "Going once / twice" gives a short final countdown (e.g. 5 s); any bid cancels it. The admin presses SOLD only after it. The timer never sells on its own.
+- House rule (to announce before the auction): **the auctioneer's screen is final.** If your bid isn't on screen, say it out loud before SOLD; the admin enters it. After SOLD, no appeals. Every bid is logged with time and who entered it (owner or admin), so disputes are settled from the log.
+- Admin can remove a wrongly entered bid before SOLD.
+
+**Admin console** (desktop):
+1. A player pops up: next in set order (random within a set, as in the Excel), or one the admin picks. Shows role, country, IPL team, base price, set, last season's points, book value if released.
+2. Timer starts when the player is shown; play / pause / reset; resets on each bid; length is an admin setting.
+3. Bid increments are an admin setting: tiered by current price (IPL-style default: +5L up to 1 cr, +10L 1–2 cr, +20L 2–3 cr, +25L above 3 cr), editable any time.
+4. SOLD (price + team) or UNSOLD. The player joins the team at once (squads.record_change, book value = auction price, purse reduced).
+5. Checks at SOLD: purse enough, squad ≤ 20, max-bid guard (keep enough to fill the minimum squad at the lowest base price). Overseas ≤ 6 and WK are warnings only (final lock).
+6. Undo last sale / edit a sale. Pause the auction / break.
+7. Unsold players go back to the pool and come up again at the end (unsold round).
+8. State saved after every action; a refresh or restart loses nothing.
+9. Auction date/time is an admin setting (shown to owners as a countdown; the market stage "auction" goes live from it).
+
+**Owner live view** (phone first, plus a TV/screen-share mode):
+10. Current player card, current bid and leading team, timer, Bid button (if enabled).
+11. All teams: purse, squad size, overseas count, slots left, max possible bid.
+12. Their own purse and squad, with what they still need (e.g. "need 1 WK", "4 slots left").
+13. Remaining pool (filter by set/role), sold/unsold lists, bid history and previous sales. Live updates (Server-Sent Events, polling fallback).
+
+**Before / after:** retention applied first (J4); pool imported from the Excel format (`data/IPL Auction_1.xlsm`, sheet "Auction set": Team, Player Name, Type, Base price, Country, Auction set); a practice mode that can be reset. After: Feed post per sale and an auction summary; Excel export; then trading window 2.
+
+**Reference Excel (last season, to be updated):** 10 sets in order: Marquee 1 (5), Marquee 2 (10), WK set 1 (≥100L), Player set 1 (200L), set 2 (150L), set 3 (125/100L), WK set 2 (<100L), set 4 (75L), set 5 (50L), set 6 (40/30L); 249 players. Unsold round kept the same base price.
+
+**RTM (right to match), decided 10 Dec: keep it.** If a player an owner released at retention (J4) is bought by someone else, the old owner can pay the same final price and take him back, using an RTM card.
+- Number of RTM cards per team: admin setting (0, 1 or 2). 0 = RTM switched off: no RTM prompt, nothing RTM shown to owners.
+- Flow: admin presses SOLD → if the player has a previous owner with a card left, the site shows "RTM? Mandy can match 5.00 cr" to the admin and to that owner (owner taps Use RTM / Pass, or the admin enters the answer). Then the sale completes to the right team. Purse and max-bid checks apply to the RTM team too.
+- Optional IPL-2025 "final raise" (winner raises once, old owner matches or passes): admin setting, default off.
+- RTM is a new rule: announce it to owners before retention closes (17 Jan), since it affects what they release.
+
+**Decided 10 Dec:**
+- Owners can bid from their phones; the admin can also enter bids; only the admin closes (SOLD/UNSOLD).
+- Timer length and "going" countdown: admin settings, changeable during the auction (default 15 s and 5 s).
+- Unsold players come back at the end at a **lower base price**: admin setting (default 50% of base, rounded down to the bid step, not below the lowest base price, 30L), editable before the unsold round.
+
+**Player pool builder (decided 10 Dec):** an admin feature on the site, with Excel download/upload for bulk edits. The final pool is known only after retention closes (17 Jan).
+- Sources: (a) released players, added automatically when retention is applied (J4, auction_pool.json); (b) unowned IPL 2027 players: fetched once from Cricbuzz squads (~10 calls) when the real IPL squads are final, every player not in a fantasy squad; or (c) an Excel upload/paste as a backup.
+- Base price: suggested from last season's base price in `data/IPL Auction_1.xlsm` (sheet "Auction set", matched by name). Players not in that list get the lowest base (30L) and are flagged "new: check price". Every price is editable by the admin.
+- Sets: suggested with last season's pattern (marquee = admin ticks; WK set 1 ≥100L / WK set 2 <100L; player sets by base price 200 / 150 / 125–100 / 75 / 50 / 40–30). Admin can edit, rename and reorder sets.
+- Admin pool page: filters (set, role, Indian/overseas, source), inline edit of set / base price / marquee, add/remove players, shuffle within each set, then lock the order before the auction.
+- Excel round trip: download the pool in the same columns as the reference sheet (Sr. No. = auction order, Team, Player Name, Type, Base price, Country, Auction set, plus a hidden player ID to match rows). Edit order, prices, sets, add/remove rows, upload the same file. The site shows a preview of changes (added / removed / changed) before applying, and rejects unknown roles or missing prices with clear row errors.
+- Owner "Auction pool" page: visible once retention is applied, marked "Provisional until <date>". Shows sets, players, role, country and base price, **not the order within a set** (the order stays admin-only until each player comes up). During the auction it becomes the remaining pool, with sold/unsold marked.
+
+**Still to decide:** marquee picks and final base prices (after retention); bid steps (default above, admin-editable); auction date (admin setting).
 
 ## E. Data fetching on the free tier (A1)
 
@@ -80,6 +167,8 @@ Injuries: before the season, pick an unsold player or the official replacement (
 ---
 
 ## F. Live auction: owners bid from their own phones (A2)
+
+> **10 Dec: superseded for IPL 2027 by section L** (offline auction; the admin enters bids). Phone bidding stays a possible later feature.
 
 ### F1. Owner accounts — M
 - Move users out of hardcoded `config.py` into `data/users.json` on the Railway volume. Roles: `admin`, `owner` (linked to one fantasy team), `viewer`.
